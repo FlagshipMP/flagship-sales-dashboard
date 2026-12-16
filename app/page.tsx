@@ -1,8 +1,12 @@
+import { RevenuePanel } from "@/components/metrics/revenue-panel";
 import { getCurrentMember } from "@/lib/auth";
+import { getDashboardData } from "@/lib/data/dashboard";
+import { longDate } from "@/lib/format";
 
-// Milestone 2.0 placeholder. The tiles, board and action bar replace this in 2.2–2.4.
-export default async function DashboardPage() {
-  const member = await getCurrentMember();
+// The pipeline board and action bar join the revenue panel in 2.3–2.4.
+export default async function DashboardPage({ searchParams }: PageProps<"/">) {
+  const [member, data, params] = await Promise.all([getCurrentMember(), getDashboardData(), searchParams]);
+  const split = params.clients === "split";
 
   return (
     <main className="flex flex-1 flex-col bg-zinc-50">
@@ -18,9 +22,17 @@ export default async function DashboardPage() {
           </form>
         </div>
       </header>
-      <section className="p-6 text-sm text-zinc-600">
-        You&apos;re signed in. The revenue tiles, pipeline board and action views arrive in the next milestones.
-      </section>
+
+      {data.usingSampleData && (
+        <p className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-xs text-amber-900">
+          <strong>Sample data.</strong> These are made-up deals for testing, not HubSpot. The dashboard is
+          pretending today is {longDate(data.today)}.
+        </p>
+      )}
+
+      <div className="mx-auto w-full max-w-6xl p-6">
+        <RevenuePanel data={data} split={split} />
+      </div>
     </main>
   );
 }
