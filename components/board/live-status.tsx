@@ -21,6 +21,7 @@ export function LiveStatus() {
     const supabase = createClient();
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let cancelled = false;
+    let offlineTimer: ReturnType<typeof setTimeout> | null = null;
 
     (async () => {
       // Realtime only sends rows the signed-in user is allowed to read, so it needs their session.
@@ -38,16 +39,22 @@ export function LiveStatus() {
       }
       channel.subscribe((status) => {
         if (status === "SUBSCRIBED") {
+          if (offlineTimer) clearTimeout(offlineTimer);
+          offlineTimer = null;
           setState("live");
           router.refresh(); // catch anything that changed while connecting
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          setState("offline");
+          // The connection often drops for a moment and comes back by itself;
+          // only say "not live" if it stays down.
+          setState("connecting");
+          if (!offlineTimer) offlineTimer = setTimeout(() => setState("offline"), 10_000);
         }
       });
     })();
 
     return () => {
       cancelled = true;
+      if (offlineTimer) clearTimeout(offlineTimer);
       if (timer.current) clearTimeout(timer.current);
       if (channel) supabase.removeChannel(channel);
     };
