@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ActionData } from "@/lib/data/actions";
 import { shortDate, shortDateTime } from "@/lib/format";
+import { dealHref } from "@/lib/links";
 import { byPerson, nextUp, overdueCounts, overdueTasks, type ActionTask } from "@/lib/rules/actions";
 
 export type ActionView = "overdue" | "next" | "people" | "gaps";
@@ -81,7 +82,7 @@ export function ActionBar({ data, today, person, me, view, keep }: Props) {
           <ul className="mt-1.5 space-y-1.5">
             {stale.map((d) => (
               <li key={d.id} className="text-xs text-zinc-700">
-                <span className="font-medium text-zinc-900">{d.name}</span>
+                <Link href={dealHref(d.id)} className="font-medium text-zinc-900 hover:underline">{d.name}</Link>
                 <span className="text-zinc-500"> · {d.stageLabel}</span>
                 <span className="block text-[11px] text-zinc-600">
                   {d.days === null ? "Never heard from the client" : `${d.days <= d.staleAfterDays ? "Over " : ""}${plural(d.days, "day")} since the client`}
@@ -173,7 +174,7 @@ export function ActionBar({ data, today, person, me, view, keep }: Props) {
           <ul className="space-y-2">
             {gaps.map((d) => (
               <li key={d.id} className="rounded border border-zinc-200 p-2 text-xs">
-                <span className="font-medium text-zinc-900">{d.name}</span>
+                <Link href={dealHref(d.id)} className="font-medium text-zinc-900 hover:underline">{d.name}</Link>
                 <span className="text-zinc-500"> · {d.stageLabel}</span>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4 text-zinc-700">
                   {d.gaps.map((g) => (
@@ -204,7 +205,7 @@ function TaskList<T extends ActionTask>({
         <li key={t.id} className="py-1.5 text-xs">
           <span className="block text-zinc-900">{t.title}</span>
           <span className="block text-[11px] text-zinc-500">
-            {t.dealName}
+            <Link href={dealHref(t.dealId)} className="hover:underline">{t.dealName}</Link>
             {showOwner && (
               <>
                 {" · "}

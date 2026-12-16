@@ -56,3 +56,11 @@ export async function getDashboardData(): Promise<DashboardData> {
     locks: closes.data!.map((c) => ({ month: String(c.month).slice(0, 7), actual: Number(c.actual), target: Number(c.target) })),
   };
 }
+
+/** Just "today" and whether sample data is loaded, for pages that don't need the revenue numbers. */
+export async function getSettings() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("app_settings").select("as_of, sample_data").maybeSingle();
+  if (error) throw new Error(`Couldn't read the settings: ${error.message}`);
+  return { today: data?.as_of ? new Date(data.as_of) : new Date(), usingSampleData: Boolean(data?.sample_data) };
+}

@@ -27,6 +27,15 @@ Working calls made while building 2.4 (Meredith can change any):
 - **Tasks with no active owner** (former staff, or someone not on the team) show under Gaps on their deal, and in Overdue / Next up as "No active owner", never in a person's list.
 - **The action bar counts every open task on open deals,** including ones left open in an earlier stage; the card checklist shows only the current stage.
 
+Working calls made while building 2.5 (Meredith can change any):
+
+- **Opening a deal:** click its name on a card, in the action bar, or in the Closed Won / Lost columns. The page lives at `/deals/[HubSpot deal ID]`.
+- **"Open in HubSpot"** needs the HubSpot account number (`HUBSPOT_PORTAL_ID` in Vercel, not secret). Until then, and for sample deals, the button shows "once connected".
+- **Days waiting for signature** count from the PandaDoc sent date while the contract is Sent or Viewed.
+- **A contract found in PandaDoc but not saved on the deal** shows as a warning with its link; the "save it" button comes with the edit buttons in 3.1.
+- **Stage history** shows days spent in each stage; a closed stage the deal is still in shows a dash.
+- **Next scheduled activity** = the earliest meeting, call or email logged in HubSpot with a date after today.
+
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
 
 ## Status
@@ -37,7 +46,8 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **2.2 built (Dec 16, 2026):** revenue and pacing panel at the top of the dashboard, with a "Sample data" banner while sample data is loaded. Math in `lib/rules/` with automatic tests (`npm test`, 16 passing, incl. the PRD's Jan $300k → $400k example). On the sample: YTD $1,210,000, $171,025 behind goal to date, April target $404,444, open pipeline $1,040,000, win rate 77% (10 won, 3 lost).
 - **2.3 built (Dec 16, 2026):** pipeline board under the revenue panel: five stage columns, longest-in-stage first, plus collapsed Closed Won / Closed Lost for this month. Cards show Amount, service type, intro call and presentation ("Not booked" when the stage needs it), days in stage (amber past the limit), days since the client (red when stale) and who it's waiting on, document badges, task progress with the next task, and a read-only checklist. A "Live" dot shows the page is listening; any change to deals, tasks, activity, contracts or stage history re-draws the page within about a second. Accepted Dec 16: Meredith moved Harbor & Hide to Proposal in Supabase and the card moved by itself.
 - **2.4 built (Dec 16, 2026):** action bar beside the board: stale deals on top, then Overdue (with a count per person), Next up (3 business days, Fady first), By person, and Gaps. Filter by Everyone / Meredith / Fady / Morgan; each person opens on their own list. On the sample: 23 overdue tasks, 8 due next, 5 stale deals, 8 deals with gaps, matching every edge case listed in the sample file. 42 automatic tests.
-- **Next:** 2.5 deal detail page.
+- **2.5 built (Dec 16, 2026):** deal page at `/deals/[id]` with the header (stage, Amount, service, lead source, client type, owner, dates, limit and stale flags), Next step, the current stage's checklist plus earlier stages' completed tasks (who and when), Timeline (stage history and activity, newest first), Documents with the PandaDoc status and days waiting for signature, and Contacts with last contact dates. Deal names on cards, the action bar and the closed columns open it.
+- **Next:** 3.1 edit buttons, wired to a stand-in for HubSpot.
 
 ## The approach in one paragraph
 
@@ -141,7 +151,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 | 2.2 ✔ | **Revenue and pacing tiles.** All nine metrics with their definitions printed word for word, the monthly bars, the rolling target and the new/returning toggle. | Numbers match a hand calculation from the sample data; the automatic tests pass. | ✅ |
 | 2.3 ✔ | **Pipeline board.** Five columns plus collapsed Closed Won / Closed Lost; cards with everything in the PRD; checklist pop-up (read-only for now); live updates. | Change a sample deal's stage in Supabase and watch the card move within seconds. | ✅ |
 | 2.4 ✔ | **Action bar.** Overdue, Next up, By person, Gaps, Stale; filter by person; each user opens on their own list. | Each sample edge case shows up in the right view. | ✅ |
-| 2.5 | **Deal detail page.** Header, documents (with contract status), contacts, tasks, timeline, next step. | Click any card. | ✅ |
+| 2.5 ✔ | **Deal detail page.** Header, documents (with contract status), contacts, tasks, timeline, next step. | Click any card. | ✅ |
 | 2.6 | **HubSpot connector, read side.** Pull deals, tasks, activity, contacts, stage history; webhooks; 5-minute check; nightly resync. Sample data removed. | Board matches HubSpot. | 🔒 Token + webhook setup (Setup steps 2–3) |
 | 2.7 | **PandaDoc connector.** Contract status every 15 minutes, automatic name match. | Contract blocks show real status. | 🔒 PandaDoc API key |
 

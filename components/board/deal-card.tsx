@@ -1,4 +1,6 @@
+import Link from "next/link";
 import type { BoardCard } from "@/lib/data/board";
+import { dealHref } from "@/lib/links";
 import type { ChecklistItem } from "@/lib/rules/board";
 import { moneyShort } from "@/lib/format";
 
@@ -23,7 +25,9 @@ export function DealCard({ card }: { card: BoardCard }) {
         </span>
       )}
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-sm font-semibold leading-snug text-zinc-900">{card.name}</h4>
+        <h4 className="text-sm font-semibold leading-snug text-zinc-900">
+          <Link href={dealHref(card.id)} className="hover:underline">{card.name}</Link>
+        </h4>
         <span className="shrink-0 text-sm tabular-nums text-zinc-900">
           {card.amount === null ? <span className="text-zinc-400">No Amount</span> : moneyShort(card.amount)}
         </span>
