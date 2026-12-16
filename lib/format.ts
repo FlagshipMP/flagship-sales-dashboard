@@ -23,3 +23,14 @@ const LONG_MONTHS: Record<string, string> = {
   Jul: "July", Aug: "August", Sep: "September", Oct: "October", Nov: "November", Dec: "December",
 };
 export const monthLabelLong = (short: string) => LONG_MONTHS[short] ?? short;
+
+/** Fri, Apr 16, 5:00pm (Central) */
+export const shortDateTime = (d: Date) =>
+  `${d.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" })}, ${d
+    .toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" })
+    .replace(" ", "")
+    .toLowerCase()}`;
+
+/** Tue, Apr 20 (Central) */
+export const shortDate = (d: Date) =>
+  d.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" });

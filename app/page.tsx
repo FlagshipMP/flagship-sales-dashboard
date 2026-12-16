@@ -1,15 +1,24 @@
+import { ACTION_VIEWS, ActionBar, type ActionView } from "@/components/actions/action-bar";
 import { PipelineBoard } from "@/components/board/pipeline-board";
 import { RevenuePanel } from "@/components/metrics/revenue-panel";
 import { getCurrentMember } from "@/lib/auth";
+import { getActionData } from "@/lib/data/actions";
 import { getBoardData } from "@/lib/data/board";
 import { getDashboardData } from "@/lib/data/dashboard";
 import { longDate } from "@/lib/format";
 
-// Revenue panel and pipeline board. The action bar joins in 2.4.
+// Revenue panel, then the pipeline board with the action bar beside it.
 export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const [member, data, params] = await Promise.all([getCurrentMember(), getDashboardData(), searchParams]);
   const split = params.clients === "split";
-  const board = await getBoardData(data.today);
+  const [board, actions] = await Promise.all([getBoardData(data.today), getActionData(data.today)]);
+
+  // The action bar opens on the signed-in person's own list; "all" shows everyone.
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const requested = one(params.person);
+  const ownList = actions.people.some((p) => p.slug === member.slug) ? member.slug : "all";
+  const person = requested === "all" || actions.people.some((p) => p.slug === requested) ? requested! : ownList;
+  const view = ACTION_VIEWS.includes(one(params.view) as ActionView) ? (one(params.view) as ActionView) : "overdue";
 
   return (
     <main className="flex flex-1 flex-col bg-zinc-50">
@@ -36,8 +45,20 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       <div className="mx-auto w-full max-w-6xl space-y-8 p-6">
         <RevenuePanel data={data} split={split} />
       </div>
-      <div className="w-full px-6 pb-10">
-        <PipelineBoard board={board} />
+      <div className="grid w-full gap-6 px-6 pb-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0">
+          <PipelineBoard board={board} />
+        </div>
+        <aside className="order-first xl:order-last xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
+          <ActionBar
+            data={actions}
+            today={data.today}
+            person={person}
+            me={member.slug}
+            view={view}
+            keep={split ? { clients: "split" } : {}}
+          />
+        </aside>
       </div>
     </main>
   );

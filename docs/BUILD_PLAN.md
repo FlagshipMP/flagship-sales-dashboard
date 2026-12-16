@@ -18,6 +18,15 @@ Working calls made while building 2.2 (Meredith can change any):
 - **Tasks with no due date** show "waiting on" the task before them in the SOP order, and never count as overdue.
 - **Win rate** counts a deal as "reached Proposal" if it was ever in Proposal or Negotiation.
 
+Working calls made while building 2.4 (Meredith can change any):
+
+- **Where the action bar sits:** beside the board on wide screens, above it on smaller ones. Stale deals are always at its top.
+- **Next up** = tasks due from now through the end of the 3rd business day after today. Business days are Monday to Friday; holidays aren't skipped yet (open question). A task due earlier today is already in Overdue.
+- **Filtering by person:** tasks by their owner; stale deals by who the flag goes to (Scoping also nudges Fady); gaps by the deal owner. Each person opens on their own list; "Everyone" shows all.
+- **Gaps "no presentation booked by the end of Scoping"** fires once a Scoping deal is past the 5-day limit with no presentation booked (and for any Proposal or Negotiation deal without one).
+- **Tasks with no active owner** (former staff, or someone not on the team) show under Gaps on their deal, and in Overdue / Next up as "No active owner", never in a person's list.
+- **The action bar counts every open task on open deals,** including ones left open in an earlier stage; the card checklist shows only the current stage.
+
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
 
 ## Status
@@ -27,7 +36,8 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **2.1 loaded in Supabase (Dec 16, 2026).** The SQL Editor runs a file's steps separately, so the load file is one single block.
 - **2.2 built (Dec 16, 2026):** revenue and pacing panel at the top of the dashboard, with a "Sample data" banner while sample data is loaded. Math in `lib/rules/` with automatic tests (`npm test`, 16 passing, incl. the PRD's Jan $300k → $400k example). On the sample: YTD $1,210,000, $171,025 behind goal to date, April target $404,444, open pipeline $1,040,000, win rate 77% (10 won, 3 lost).
 - **2.3 built (Dec 16, 2026):** pipeline board under the revenue panel: five stage columns, longest-in-stage first, plus collapsed Closed Won / Closed Lost for this month. Cards show Amount, service type, intro call and presentation ("Not booked" when the stage needs it), days in stage (amber past the limit), days since the client (red when stale) and who it's waiting on, document badges, task progress with the next task, and a read-only checklist. A "Live" dot shows the page is listening; any change to deals, tasks, activity, contracts or stage history re-draws the page within about a second. Accepted Dec 16: Meredith moved Harbor & Hide to Proposal in Supabase and the card moved by itself.
-- **Next:** 2.4 action bar.
+- **2.4 built (Dec 16, 2026):** action bar beside the board: stale deals on top, then Overdue (with a count per person), Next up (3 business days, Fady first), By person, and Gaps. Filter by Everyone / Meredith / Fady / Morgan; each person opens on their own list. On the sample: 23 overdue tasks, 8 due next, 5 stale deals, 8 deals with gaps, matching every edge case listed in the sample file. 42 automatic tests.
+- **Next:** 2.5 deal detail page.
 
 ## The approach in one paragraph
 
@@ -130,7 +140,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 | 2.1 ✔ | **Sample data.** 35 made-up deals spread across stages, with tasks, activity, contacts and a few closed-won deals in early 2027 months, built to hit every edge case (stale deals, missing links, overdue tasks, non-Figma deck link, no contact). | Browse the tables in Supabase. | ✅ |
 | 2.2 ✔ | **Revenue and pacing tiles.** All nine metrics with their definitions printed word for word, the monthly bars, the rolling target and the new/returning toggle. | Numbers match a hand calculation from the sample data; the automatic tests pass. | ✅ |
 | 2.3 ✔ | **Pipeline board.** Five columns plus collapsed Closed Won / Closed Lost; cards with everything in the PRD; checklist pop-up (read-only for now); live updates. | Change a sample deal's stage in Supabase and watch the card move within seconds. | ✅ |
-| 2.4 | **Action bar.** Overdue, Next up, By person, Gaps, Stale; filter by person; each user opens on their own list. | Each sample edge case shows up in the right view. | ✅ |
+| 2.4 ✔ | **Action bar.** Overdue, Next up, By person, Gaps, Stale; filter by person; each user opens on their own list. | Each sample edge case shows up in the right view. | ✅ |
 | 2.5 | **Deal detail page.** Header, documents (with contract status), contacts, tasks, timeline, next step. | Click any card. | ✅ |
 | 2.6 | **HubSpot connector, read side.** Pull deals, tasks, activity, contacts, stage history; webhooks; 5-minute check; nightly resync. Sample data removed. | Board matches HubSpot. | 🔒 Token + webhook setup (Setup steps 2–3) |
 | 2.7 | **PandaDoc connector.** Contract status every 15 minutes, automatic name match. | Contract blocks show real status. | 🔒 PandaDoc API key |
