@@ -3,6 +3,7 @@
 
 begin;
 
+delete from public.pending_writes where deal_id like 'sample-%';
 delete from public.contracts where pandadoc_id like 'sample-%';
 delete from public.deals     where hubspot_id  like 'sample-%';   -- also removes their tasks, activity, stage history, contact links
 delete from public.contacts  where hubspot_id  like 'sample-%';

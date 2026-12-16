@@ -36,6 +36,15 @@ Working calls made while building 2.5 (Meredith can change any):
 - **Stage history** shows days spent in each stage; a closed stage the deal is still in shows a dash.
 - **Next scheduled activity** = the earliest meeting, call or email logged in HubSpot with a date after today.
 
+Working calls made while building 3.1 (Meredith can change any):
+
+- **Every save goes HubSpot first.** The server checks the person is a signed-in team member, records the request in `pending_writes`, sends it to HubSpot, and only updates the dashboard's copy once HubSpot says yes. A refusal is recorded as failed and shown in red next to the button; nothing changes.
+- **The dashboard's copy is written with the server's Supabase secret key** (`SUPABASE_SECRET_KEY` in Vercel only). Signed-in browsers can still only read. Without the key, buttons say saving isn't switched on yet.
+- **Until 3.2, HubSpot is a stand-in** (`lib/hubspot/writer.ts`): it takes half a second and says yes. To see a failure, put `fail-test` in a link or a Log contact note.
+- **Checkboxes** work both ways (tick to complete, untick to reopen), on the deal page and in the card checklist. "Completed by" is the person who ticked it.
+- **Links** must be full `https://` addresses; an empty box removes the link. A contract found in PandaDoc can be saved with one click.
+- **Log contact** takes a date (today or earlier) and a one-line note (up to 200 characters). Today's date records the current time; an earlier date records noon Central. It counts as hearing from the client, so it can clear a stale flag, but it never moves "last heard from the client" backwards.
+
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
 
 ## Status
@@ -47,7 +56,8 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **2.3 built (Dec 16, 2026):** pipeline board under the revenue panel: five stage columns, longest-in-stage first, plus collapsed Closed Won / Closed Lost for this month. Cards show Amount, service type, intro call and presentation ("Not booked" when the stage needs it), days in stage (amber past the limit), days since the client (red when stale) and who it's waiting on, document badges, task progress with the next task, and a read-only checklist. A "Live" dot shows the page is listening; any change to deals, tasks, activity, contracts or stage history re-draws the page within about a second. Accepted Dec 16: Meredith moved Harbor & Hide to Proposal in Supabase and the card moved by itself.
 - **2.4 built (Dec 16, 2026):** action bar beside the board: stale deals on top, then Overdue (with a count per person), Next up (3 business days, Fady first), By person, and Gaps. Filter by Everyone / Meredith / Fady / Morgan; each person opens on their own list. On the sample: 23 overdue tasks, 8 due next, 5 stale deals, 8 deals with gaps, matching every edge case listed in the sample file. 42 automatic tests.
 - **2.5 built (Dec 16, 2026):** deal page at `/deals/[id]` with the header (stage, Amount, service, lead source, client type, owner, dates, limit and stale flags), Next step, the current stage's checklist plus earlier stages' completed tasks (who and when), Timeline (stage history and activity, newest first), Documents with the PandaDoc status and days waiting for signature, and Contacts with last contact dates. Deal names on cards, the action bar and the closed columns open it.
-- **Next:** 3.1 edit buttons, wired to a stand-in for HubSpot.
+- **3.1 built (Dec 16, 2026):** task checkboxes (deal page and card checklist), editable deck / prep doc / contract / pre-read links, one-click save of a contract found in PandaDoc, and "Log contact", each with "Saving to HubSpot…" and a clear error. Saves go through a stand-in for HubSpot and are recorded in `pending_writes` (migration 0006). 52 automatic tests. Needs migration 0006 run and `SUPABASE_SECRET_KEY` added in Vercel.
+- **Next:** 2.6, 2.7 and 3.2, once the HubSpot private app and PandaDoc key exist.
 
 ## The approach in one paragraph
 
@@ -159,7 +169,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 
 | # | Milestone | You can check | Needs |
 | --- | --- | --- | --- |
-| 3.1 | **The buttons and forms.** Task checkboxes, editable link fields, "Log contact" (date + one-line note), with a "saving…" state and a clear error if a save fails. Wired to a stand-in that pretends to be HubSpot. | Click through every write action on sample data. | ✅ |
+| 3.1 ✔ | **The buttons and forms.** Task checkboxes, editable link fields, "Log contact" (date + one-line note), with a "saving…" state and a clear error if a save fails. Wired to a stand-in that pretends to be HubSpot. | Click through every write action on sample data. | ✅ |
 | 3.2 | **Real HubSpot writes.** Complete task, update deal link fields, create deal note. The board updates when HubSpot confirms. | Do each action, then see it in HubSpot. | 🔒 Token with write scopes |
 
 **Where we stop for now: after 2.5 and 3.1.** That is the whole dashboard, clickable, on sample data, with no HubSpot access. 2.6, 2.7 and 3.2 follow once the private app exists.

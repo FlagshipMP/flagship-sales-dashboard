@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/layout/site-header";
+import { LinkField } from "@/components/writes/link-field";
+import { LogContact } from "@/components/writes/log-contact";
+import { TaskCheckbox } from "@/components/writes/task-checkbox";
 import { getCurrentMember } from "@/lib/auth";
 import { getSettings } from "@/lib/data/dashboard";
 import { getDeal, type DealDetail, type DealTask } from "@/lib/data/deal";
 import { money, shortDate, shortDateTime } from "@/lib/format";
 import type { ChecklistItem } from "@/lib/rules/board";
+import { centralDateString } from "@/lib/writes/validate";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const ACTIVITY_LABEL: Record<string, string> = {
@@ -36,7 +40,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
       <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
         <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline">← Back to the dashboard</Link>
 
-        <Header deal={deal} hubspotUrl={hubspotUrl} />
+        <Header deal={deal} hubspotUrl={hubspotUrl} today={today} />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="space-y-6">
@@ -63,7 +67,7 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Header({ deal, hubspotUrl }: { deal: DealDetail; hubspotUrl: string | null }) {
+function Header({ deal, hubspotUrl, today }: { deal: DealDetail; hubspotUrl: string | null; today: Date }) {
   const facts: [string, React.ReactNode][] = [
     ["Stage", deal.pipeline === "nurture" ? "Nurture pipeline" : (deal.stage?.label ?? "Unknown")],
     ["Amount", deal.amount === null ? <span className="text-zinc-400">No Amount</span> : money(deal.amount)],
@@ -128,6 +132,10 @@ function Header({ deal, hubspotUrl }: { deal: DealDetail; hubspotUrl: string | n
           )}
         </div>
       )}
+
+      <div className="mt-3">
+        <LogContact dealId={deal.id} today={centralDateString(today)} />
+      </div>
     </section>
   );
 }
@@ -197,17 +205,16 @@ function Tasks({ deal, today }: { deal: DealDetail; today: Date }) {
           <p className="mb-2 text-xs text-zinc-500">{done} of {total} done</p>
           <ul className="divide-y divide-zinc-100">
             {items.map((t) => (
-              <li key={t.id} className="flex gap-2 py-2 text-sm">
-                <input type="checkbox" checked={t.done} readOnly disabled className="mt-1" aria-label={t.done ? "Done" : "Not done"} />
-                <div>
-                  <span className={t.done ? "text-zinc-400 line-through" : "text-zinc-900"}>{t.title}</span>
+              <li key={t.id} className="py-2 text-sm">
+                <TaskCheckbox dealId={deal.id} taskId={t.id} done={t.done} title={t.title} className="gap-2">
+                  <span className="task-title block text-zinc-900">{t.title}</span>
                   <span className="block text-xs text-zinc-500">
                     <Owner task={t} />
                     {" · "}
                     {t.done ? <Completed task={t as DealTask & ChecklistItem} /> : <Due task={t} today={today} />}
                     {t.dueRule && <span className="text-zinc-400"> · SOP: {t.dueRule}</span>}
                   </span>
-                </div>
+                </TaskCheckbox>
               </li>
             ))}
           </ul>
@@ -241,10 +248,12 @@ function Tasks({ deal, today }: { deal: DealDetail; today: Date }) {
           <ul className="mt-1 space-y-1.5">
             {deal.otherTasks.map((t) => (
               <li key={t.id} className="text-xs">
-                <span className={t.done ? "text-zinc-400 line-through" : "text-zinc-900"}>{t.title}</span>
-                <span className="block text-zinc-500">
-                  <Owner task={t} /> · {t.done ? <Completed task={t} /> : <Due task={t} today={today} />}
-                </span>
+                <TaskCheckbox dealId={deal.id} taskId={t.id} done={t.done} title={t.title}>
+                  <span className="task-title block text-zinc-900">{t.title}</span>
+                  <span className="block text-zinc-500">
+                    <Owner task={t} /> · {t.done ? <Completed task={t} /> : <Due task={t} today={today} />}
+                  </span>
+                </TaskCheckbox>
               </li>
             ))}
           </ul>
@@ -324,37 +333,19 @@ function Timeline({ deal }: { deal: DealDetail }) {
   );
 }
 
-function DocRow({ label, url, note, warn }: { label: string; url: string | null; note?: string; warn?: boolean }) {
-  return (
-    <li className="py-2 text-sm">
-      <span className="block text-[11px] text-zinc-500">{label}</span>
-      {url ? (
-        <a href={url} target="_blank" rel="noreferrer" className="break-all text-zinc-900 underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-900">
-          Open ↗
-        </a>
-      ) : (
-        <span className="text-zinc-400">No link</span>
-      )}
-      {note && <span className={`block text-xs ${warn ? "text-amber-700" : "text-zinc-500"}`}>{note}</span>}
-    </li>
-  );
-}
-
 function Documents({ deal }: { deal: DealDetail }) {
   const { deck, prepDoc, preRead, contractUrl, contracts } = deal.documents;
   const unsaved = !contractUrl ? contracts.find((c) => c.url) : undefined;
   return (
     <Panel title="Documents">
       <ul className="divide-y divide-zinc-100">
-        <DocRow label="Proposal deck (Figma)" url={deck?.url ?? null} warn={deck !== null && !deck.figma} note={deck && !deck.figma ? "This link isn't a Figma link." : undefined} />
-        <DocRow label="Proposal prep doc (Google Doc)" url={prepDoc} />
-        <DocRow
-          label="Contract (PandaDoc)"
-          url={contractUrl}
-          warn={!!unsaved}
-          note={unsaved ? "Found in PandaDoc, but not saved on the deal yet. Saving it from here comes with the edit buttons (3.1)." : undefined}
-        />
-        <DocRow label="Pre-read (optional)" url={preRead} />
+        <LinkField dealId={deal.id} field="deck" label="Proposal deck (Figma)" url={deck?.url ?? null}
+          warn={deck !== null && !deck.figma} note={deck && !deck.figma ? "This link isn't a Figma link." : undefined} />
+        <LinkField dealId={deal.id} field="prepDoc" label="Proposal prep doc (Google Doc)" url={prepDoc} />
+        <LinkField dealId={deal.id} field="contract" label="Contract (PandaDoc)" url={contractUrl}
+          warn={!!unsaved} suggestion={unsaved?.url ?? undefined}
+          note={unsaved ? "Found in PandaDoc, but not saved on the deal yet." : undefined} />
+        <LinkField dealId={deal.id} field="preRead" label="Pre-read (optional)" url={preRead} />
       </ul>
 
       {contracts.length > 0 && (

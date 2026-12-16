@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { BoardCard } from "@/lib/data/board";
 import { dealHref } from "@/lib/links";
+import { TaskCheckbox } from "@/components/writes/task-checkbox";
 import type { ChecklistItem } from "@/lib/rules/board";
 import { moneyShort } from "@/lib/format";
 
@@ -89,16 +90,14 @@ export function DealCard({ card }: { card: BoardCard }) {
           </summary>
           <ol className="mt-1.5 space-y-1">
             {tasks.items.map((t) => (
-              <li key={t.id} className="flex gap-1.5">
-                <input type="checkbox" checked={t.done} readOnly disabled className="mt-0.5 shrink-0"
-                  aria-label={`${t.title}: ${t.done ? "done" : "open"}`} />
-                <span className={t.done ? "text-zinc-400 line-through" : ""}>
-                  {t.title}
-                  <span className="block text-[11px] text-zinc-500 no-underline">
+              <li key={t.id}>
+                <TaskCheckbox dealId={card.id} taskId={t.id} done={t.done} title={t.title}>
+                  <span className="task-title block">{t.title}</span>
+                  <span className="block text-[11px] text-zinc-500">
                     <Owner name={t.ownerName} active={t.ownerActive} />
                     {!t.done && <Due item={t} />}
                   </span>
-                </span>
+                </TaskCheckbox>
               </li>
             ))}
           </ol>
