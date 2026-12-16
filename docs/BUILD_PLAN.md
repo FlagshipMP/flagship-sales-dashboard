@@ -13,6 +13,9 @@ Working calls made while building 2.2 (Meredith can change any):
 - **Goal to date** (Pacing tile) = the closed months' targets plus this month's target in proportion to the days gone by.
 - **Year to date** uses each closed month's locked total plus this month's live total. Won deals with a close date after today don't count until that date.
 - **New vs returning toggle** splits the revenue numbers (year to date and the monthly bars). Reactivated counts as Returning. Pacing always uses the full total, since both count toward the goal.
+- **Limits and staleness** count the exact time passed: 3 days 18 hours is past a 3-day limit, and the card says "over 3 days". Calendar days, not business days.
+- **"Not booked"** shows for the intro call in New Lead and for the proposal presentation in Scoping.
+- **Tasks with no due date** show "waiting on" the task before them in the SOP order, and never count as overdue.
 - **Win rate** counts a deal as "reached Proposal" if it was ever in Proposal or Negotiation.
 
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
@@ -23,7 +26,8 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **2.1 built (Dec 16, 2026):** `supabase/sample/load_sample_data.sql` loads 35 made-up deals ("today" = Apr 15, 2027, stored in `app_settings.as_of`); `remove_sample_data.sql` takes them all out before HubSpot goes live. Every edge case is listed at the top of the load file.
 - **2.1 loaded in Supabase (Dec 16, 2026).** The SQL Editor runs a file's steps separately, so the load file is one single block.
 - **2.2 built (Dec 16, 2026):** revenue and pacing panel at the top of the dashboard, with a "Sample data" banner while sample data is loaded. Math in `lib/rules/` with automatic tests (`npm test`, 16 passing, incl. the PRD's Jan $300k → $400k example). On the sample: YTD $1,210,000, $171,025 behind goal to date, April target $404,444, open pipeline $1,040,000, win rate 77% (10 won, 3 lost).
-- **Next:** 2.3 pipeline board with live updates.
+- **2.3 built (Dec 16, 2026):** pipeline board under the revenue panel: five stage columns, longest-in-stage first, plus collapsed Closed Won / Closed Lost for this month. Cards show Amount, service type, intro call and presentation ("Not booked" when the stage needs it), days in stage (amber past the limit), days since the client (red when stale) and who it's waiting on, document badges, task progress with the next task, and a read-only checklist. A "Live" dot shows the page is listening; any change to deals, tasks, activity, contracts or stage history re-draws the page within about a second.
+- **Next:** 2.4 action bar.
 
 ## The approach in one paragraph
 
@@ -125,7 +129,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 | 2.0 ✔ Done Dec 16 | **Foundation.** Create the app, connect GitHub → Vercel → Supabase, create the tables, Google sign-in with the allowlist. | Visit the web address, sign in with your flagship.agency Google account; a non-allowlisted account is turned away. | ✅ You: 20 min to set up a Google sign-in key (I'll walk you through it), and paste Supabase keys into Vercel. |
 | 2.1 ✔ | **Sample data.** 35 made-up deals spread across stages, with tasks, activity, contacts and a few closed-won deals in early 2027 months, built to hit every edge case (stale deals, missing links, overdue tasks, non-Figma deck link, no contact). | Browse the tables in Supabase. | ✅ |
 | 2.2 ✔ | **Revenue and pacing tiles.** All nine metrics with their definitions printed word for word, the monthly bars, the rolling target and the new/returning toggle. | Numbers match a hand calculation from the sample data; the automatic tests pass. | ✅ |
-| 2.3 | **Pipeline board.** Five columns plus collapsed Closed Won / Closed Lost; cards with everything in the PRD; checklist pop-up (read-only for now); live updates. | Change a sample deal's stage in Supabase and watch the card move within seconds. | ✅ |
+| 2.3 ✔ | **Pipeline board.** Five columns plus collapsed Closed Won / Closed Lost; cards with everything in the PRD; checklist pop-up (read-only for now); live updates. | Change a sample deal's stage in Supabase and watch the card move within seconds. | ✅ |
 | 2.4 | **Action bar.** Overdue, Next up, By person, Gaps, Stale; filter by person; each user opens on their own list. | Each sample edge case shows up in the right view. | ✅ |
 | 2.5 | **Deal detail page.** Header, documents (with contract status), contacts, tasks, timeline, next step. | Click any card. | ✅ |
 | 2.6 | **HubSpot connector, read side.** Pull deals, tasks, activity, contacts, stage history; webhooks; 5-minute check; nightly resync. Sample data removed. | Board matches HubSpot. | 🔒 Token + webhook setup (Setup steps 2–3) |

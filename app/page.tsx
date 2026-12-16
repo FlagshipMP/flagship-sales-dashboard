@@ -1,12 +1,15 @@
+import { PipelineBoard } from "@/components/board/pipeline-board";
 import { RevenuePanel } from "@/components/metrics/revenue-panel";
 import { getCurrentMember } from "@/lib/auth";
+import { getBoardData } from "@/lib/data/board";
 import { getDashboardData } from "@/lib/data/dashboard";
 import { longDate } from "@/lib/format";
 
-// The pipeline board and action bar join the revenue panel in 2.3–2.4.
+// Revenue panel and pipeline board. The action bar joins in 2.4.
 export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const [member, data, params] = await Promise.all([getCurrentMember(), getDashboardData(), searchParams]);
   const split = params.clients === "split";
+  const board = await getBoardData(data.today);
 
   return (
     <main className="flex flex-1 flex-col bg-zinc-50">
@@ -30,8 +33,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         </p>
       )}
 
-      <div className="mx-auto w-full max-w-6xl p-6">
+      <div className="mx-auto w-full max-w-6xl space-y-8 p-6">
         <RevenuePanel data={data} split={split} />
+      </div>
+      <div className="w-full px-6 pb-10">
+        <PipelineBoard board={board} />
       </div>
     </main>
   );
