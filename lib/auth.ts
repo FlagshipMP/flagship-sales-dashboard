@@ -1,0 +1,32 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export type TeamMember = {
+  id: string;
+  slug: string;
+  name: string;
+  title: string | null;
+  email: string;
+};
+
+/**
+ * The signed-in team member. Sends anyone signed out to /login, and anyone
+ * signed in but not on the allowlist to /login with an error.
+ */
+export async function getCurrentMember(): Promise<TeamMember> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const email = (data?.claims?.email as string | undefined)?.toLowerCase();
+  if (!email) redirect("/login");
+
+  // The database only returns this row if the email is allowlisted and active.
+  const { data: member } = await supabase
+    .from("team_members")
+    .select("id, slug, name, title, email")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (!member) redirect("/auth/signout?reason=not_allowed");
+  return member as TeamMember;
+}

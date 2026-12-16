@@ -1,0 +1,132 @@
+# Build plan: Flagship Sales Dashboard (Rollout steps 2–3)
+
+Dec 16, 2026 · Proposal for Meredith's review. No code written yet.
+
+## Decisions (Dec 16, 2026)
+
+1. **Vercel Pro** ($20/month) approved.
+2. **Task due dates:** HubSpot's due date is the truth. Tasks whose SOP due date depends on an earlier event, with no sensible HubSpot date, show "waiting on [previous step]" and are not counted overdue.
+3. **Task matching:** the dashboard matches HubSpot tasks to SOP tasks by exact title. Meredith aligns the workflow task titles to the PRD table during the Rollout step 1 cleanup.
+
+Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
+
+## The approach in one paragraph
+
+We build the whole dashboard first against **realistic sample data** stored in Supabase, so you can click through the real board, tiles, action views and deal pages before HubSpot is connected. Everything that talks to HubSpot sits in one small "connector" part of the code that we add last, once the HubSpot private app and token exist. When it is plugged in, the sample data is swapped for real data and nothing else in the dashboard changes.
+
+## Tools (the "stack")
+
+| Piece | What it does | Why |
+| --- | --- | --- |
+| **Next.js** (with TypeScript) | The framework the web app is written in: pages, plus small server functions ("API routes") that receive webhooks and talk to HubSpot. | Made by Vercel, so it deploys there with no setup. The most common choice for this stack. |
+| **Tailwind CSS** | Styling. | Fast to build a clean layout. |
+| **Supabase Postgres** | The database: the copy of HubSpot data, plus the goal, task map and stage limits. | Already in place. |
+| **Supabase Realtime** | Pushes database changes to every open browser. | This is what makes cards move within seconds. |
+| **Supabase Auth** (Google sign-in) | Sign-in with an allowlist of three flagship.agency emails. | Built into Supabase; no extra service. |
+| **Supabase scheduled jobs** (pg_cron) | Runs the 5-minute check, nightly resync and 15-minute PandaDoc check. | Vercel's own scheduler only runs once a day on the free plan. |
+| **Vercel** | Hosts the app at a web address. Every push to GitHub redeploys it. | Same as the project status tracker. |
+| **GitHub** | Stores the code and its history. | Same as the project status tracker. |
+
+## Project structure
+
+What the folders are for. You won't need to open most of these.
+
+```
+flagship-sales-dashboard/
+├── app/                          ← the pages people see
+│   ├── page.tsx                  ← main dashboard: tiles, board, action bar
+│   ├── deals/[id]/page.tsx       ← one deal's detail page
+│   ├── login/page.tsx            ← Google sign-in
+│   └── api/                      ← server functions (no screen)
+│       ├── hubspot/webhook/      ← HubSpot calls this when a deal changes   [needs token]
+│       ├── sync/                 ← 5-minute check and nightly resync        [needs token]
+│       ├── pandadoc/sync/        ← contract status check                    [needs PandaDoc key]
+│       └── writes/               ← check off task, save link, log contact   [needs token]
+├── components/                   ← reusable building blocks
+│   ├── metrics/                  ← revenue tiles, monthly bars, pacing
+│   ├── board/                    ← columns, deal cards, checklist pop-up
+│   ├── actions/                  ← overdue, next up, by person, gaps, stale
+│   └── deal/                     ← header, documents, contacts, tasks, timeline
+├── lib/                          ← the logic, kept apart from the screens
+│   ├── rules/                    ← pacing math, staleness, gaps, business days
+│   ├── data/                     ← reads from Supabase
+│   ├── hubspot/                  ← the HubSpot connector                    [needs token]
+│   └── pandadoc/                 ← the PandaDoc connector                   [needs key]
+├── supabase/
+│   ├── migrations/               ← the table definitions, versioned
+│   └── seed.sql                  ← sample deals, tasks and activity
+├── tests/                        ← automatic checks on the math and rules
+├── docs/                         ← PRD.md and this plan
+└── .env.example                  ← list of secret names (never the secrets)
+```
+
+The `lib/rules` folder matters most for trust: the pacing formula, the "stale after" rules and the Gaps checks live there as plain functions with automatic tests, including the PRD's own example (January closes at $300,000 → Feb–Dec become $400,000 each).
+
+## Supabase tables
+
+Three kinds: **copies of HubSpot** (refreshed by sync, never edited by hand), **settings the dashboard owns** (the goal, task map, stage limits), and **housekeeping**.
+
+### Copies of HubSpot
+
+| Table | One row per | Key columns |
+| --- | --- | --- |
+| `deals` | deal (New Business and Nurture) | HubSpot ID, name, pipeline, stage, amount, service type, lead source, client type, owner, created date, close date, expected close date, proposal deck link, proposal content doc, contract link, pre-read link, date entered current stage, last heard from client, last Flagship outreach |
+| `deal_stage_history` | deal × stage it passed through | stage, date entered, date left, days spent. Feeds "average days in each stage" and the timeline. |
+| `tasks` | HubSpot task on a deal | HubSpot ID, deal, title, which SOP task it matches, assigned person, due date, open/done, completed at, completed by |
+| `activities` | logged email, call, meeting or note | deal, type, direction (from client / from Flagship), date, meeting type (intro discovery call / proposal presentation), scheduled time, one-line summary |
+| `contacts` | contact | name, title, email, last contact date |
+| `deal_contacts` | deal × contact link | — |
+| `companies` | company | name, domain |
+| `owners` | HubSpot user | HubSpot owner ID, name, email, active or not |
+| `contracts` | PandaDoc document | name, status (draft/sent/viewed/completed), sent date, completed date, link, matched deal |
+
+### Settings the dashboard owns
+
+| Table | Holds |
+| --- | --- |
+| `team_members` | Meredith, Fady, Morgan (and later Patrick, Celeste, Tierra, Bek): name, email, role, HubSpot owner ID, allowed to sign in yes/no. This is also the sign-in allowlist. |
+| `goals` | 2027 → $4,700,000. |
+| `stages` | each New Business stage in order, its stage limit (New Lead 7, Scoping 5, Proposal 5, Negotiation 10, Target none), stale-after days, who gets the stale flag. |
+| `task_templates` | the 23 SOP tasks from the PRD: stage, order, title, role (Morgan → deal owner, Fady, Meredith), due rule. |
+| `month_closes` | one row per closed month: actual revenue locked in, and the target that month had. Written automatically at midnight Central when a month ends. |
+
+### Housekeeping
+
+| Table | Holds |
+| --- | --- |
+| `sync_runs` | each sync: when, what kind, how many records, any error. So "is the data fresh?" always has an answer. |
+| `pending_writes` | (step 3) each check-off, link save or contact log: sent → confirmed by HubSpot, or failed with the reason. |
+
+The metrics (year to date, pacing, win rate, days to close and so on) are **calculated by the database from these tables**, not stored, so they can't drift from the deals underneath.
+
+## Build plan
+
+Each milestone ends with something you can open in a browser and check. ✅ = can be built now. 🔒 = waits for the HubSpot token (or PandaDoc key).
+
+### Step 2: the read-only dashboard
+
+| # | Milestone | You can check | Needs |
+| --- | --- | --- | --- |
+| 2.0 | **Foundation.** Create the app, connect GitHub → Vercel → Supabase, create the tables, Google sign-in with the allowlist. | Visit the web address, sign in with your flagship.agency Google account; a non-allowlisted account is turned away. | ✅ You: 20 min to set up a Google sign-in key (I'll walk you through it), and paste Supabase keys into Vercel. |
+| 2.1 | **Sample data.** About 25 made-up deals spread across stages, with tasks, activity, contacts and a few closed-won deals in early 2027 months, built to hit every edge case (stale deals, missing links, overdue tasks, non-Figma deck link, no contact). | Browse the tables in Supabase. | ✅ |
+| 2.2 | **Revenue and pacing tiles.** All nine metrics with their definitions printed word for word, the monthly bars, the rolling target and the new/returning toggle. | Numbers match a hand calculation from the sample data; the automatic tests pass. | ✅ |
+| 2.3 | **Pipeline board.** Five columns plus collapsed Closed Won / Closed Lost; cards with everything in the PRD; checklist pop-up (read-only for now); live updates. | Change a sample deal's stage in Supabase and watch the card move within seconds. | ✅ |
+| 2.4 | **Action bar.** Overdue, Next up, By person, Gaps, Stale; filter by person; each user opens on their own list. | Each sample edge case shows up in the right view. | ✅ |
+| 2.5 | **Deal detail page.** Header, documents (with contract status), contacts, tasks, timeline, next step. | Click any card. | ✅ |
+| 2.6 | **HubSpot connector, read side.** Pull deals, tasks, activity, contacts, stage history; webhooks; 5-minute check; nightly resync. Sample data removed. | Board matches HubSpot. | 🔒 Token + webhook setup (Setup steps 2–3) |
+| 2.7 | **PandaDoc connector.** Contract status every 15 minutes, automatic name match. | Contract blocks show real status. | 🔒 PandaDoc API key |
+
+### Step 3: write-back
+
+| # | Milestone | You can check | Needs |
+| --- | --- | --- | --- |
+| 3.1 | **The buttons and forms.** Task checkboxes, editable link fields, "Log contact" (date + one-line note), with a "saving…" state and a clear error if a save fails. Wired to a stand-in that pretends to be HubSpot. | Click through every write action on sample data. | ✅ |
+| 3.2 | **Real HubSpot writes.** Complete task, update deal link fields, create deal note. The board updates when HubSpot confirms. | Do each action, then see it in HubSpot. | 🔒 Token with write scopes |
+
+**Where we stop for now: after 2.5 and 3.1.** That is the whole dashboard, clickable, on sample data, with no HubSpot access. 2.6, 2.7 and 3.2 follow once the private app exists.
+
+## What you'll need to do (non-code)
+
+1. **Before 2.0:** confirm the Vercel plan (see question 1 in the chat), and give me the name you want for the GitHub repository.
+2. **During 2.0:** create a Google sign-in key in Google Cloud Console. I'll give click-by-click steps.
+3. **Before 2.6:** Rollout step 1 (HubSpot cleanup) and creating the private app together.
