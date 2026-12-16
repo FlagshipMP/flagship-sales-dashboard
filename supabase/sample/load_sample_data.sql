@@ -26,15 +26,23 @@
 --            Ironwood draft auto-matched but the Contract link field is empty
 -- ─────────────────────────────────────────────────────────────
 
-begin;
-set local timezone = 'America/Chicago';
+-- The whole load is one statement, so it either all goes in or nothing does,
+-- however the SQL Editor sends it.
+do $load$
+begin
+perform set_config('timezone', 'America/Chicago', true);
 
 -- Stop if sample data is already loaded
-do $$ begin
-  if exists (select 1 from public.deals where hubspot_id like 'sample-%') then
-    raise exception 'Sample data is already loaded. Run remove_sample_data.sql first if you want to reload it.';
-  end if;
-end $$;
+if exists (select 1 from public.deals where hubspot_id like 'sample-%') then
+  raise exception 'Sample data is already loaded. Run remove_sample_data.sql first if you want to reload it.';
+end if;
+
+-- Clear anything left over from an earlier attempt that stopped partway
+delete from public.contracts where pandadoc_id like 'sample-%';
+delete from public.contacts where hubspot_id like 'sample-%';
+delete from public.companies where hubspot_id like 'sample-%';
+update public.team_members set hubspot_owner_id = null where hubspot_owner_id like 'sample-%';
+delete from public.owners where hubspot_owner_id like 'sample-%';
 
 update public.app_settings set as_of = '2027-04-15 10:00', sample_data = true;
 
@@ -281,7 +289,8 @@ select month, actual,
        (month + interval '1 month')::timestamptz
 from r;
 
-commit;
+end
+$load$;
 
 -- Quick check (optional): deals per stage
 -- select pipeline, stage, count(*), sum(amount) from deals group by 1, 2 order by 1, 2;
