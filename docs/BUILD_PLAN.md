@@ -10,6 +10,11 @@ Dec 16, 2026 · Proposal for Meredith's review. No code written yet.
 
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
 
+## Status
+
+- **2.0 done (Dec 16, 2026):** live at https://flagship-sales-dashboard.vercel.app, Google sign-in working for Meredith. Supabase project `rwpkanfbyxtccncyqjit`, GitHub `FlagshipMP/flagship-sales-dashboard`, Vercel Pro auto-deploys from `main`.
+- **Next:** 2.1 sample data.
+
 ## The approach in one paragraph
 
 We build the whole dashboard first against **realistic sample data** stored in Supabase, so you can click through the real board, tiles, action views and deal pages before HubSpot is connected. Everything that talks to HubSpot sits in one small "connector" part of the code that we add last, once the HubSpot private app and token exist. When it is plugged in, the sample data is swapped for real data and nothing else in the dashboard changes.
@@ -107,7 +112,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 
 | # | Milestone | You can check | Needs |
 | --- | --- | --- | --- |
-| 2.0 | **Foundation.** Create the app, connect GitHub → Vercel → Supabase, create the tables, Google sign-in with the allowlist. | Visit the web address, sign in with your flagship.agency Google account; a non-allowlisted account is turned away. | ✅ You: 20 min to set up a Google sign-in key (I'll walk you through it), and paste Supabase keys into Vercel. |
+| 2.0 ✔ Done Dec 16 | **Foundation.** Create the app, connect GitHub → Vercel → Supabase, create the tables, Google sign-in with the allowlist. | Visit the web address, sign in with your flagship.agency Google account; a non-allowlisted account is turned away. | ✅ You: 20 min to set up a Google sign-in key (I'll walk you through it), and paste Supabase keys into Vercel. |
 | 2.1 | **Sample data.** About 25 made-up deals spread across stages, with tasks, activity, contacts and a few closed-won deals in early 2027 months, built to hit every edge case (stale deals, missing links, overdue tasks, non-Figma deck link, no contact). | Browse the tables in Supabase. | ✅ |
 | 2.2 | **Revenue and pacing tiles.** All nine metrics with their definitions printed word for word, the monthly bars, the rolling target and the new/returning toggle. | Numbers match a hand calculation from the sample data; the automatic tests pass. | ✅ |
 | 2.3 | **Pipeline board.** Five columns plus collapsed Closed Won / Closed Lost; cards with everything in the PRD; checklist pop-up (read-only for now); live updates. | Change a sample deal's stage in Supabase and watch the card move within seconds. | ✅ |
