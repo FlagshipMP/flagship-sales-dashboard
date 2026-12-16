@@ -9,9 +9,24 @@ const PUBLIC_PATHS = ["/login", "/auth/"];
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  // Say plainly which setting is missing instead of a bare "Internal Server Error".
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const missing = [
+    !url && "NEXT_PUBLIC_SUPABASE_URL",
+    !key && "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  ].filter(Boolean);
+  if (missing.length) {
+    return new NextResponse(
+      `Setup needed: the app can't see these settings: ${missing.join(", ")}. ` +
+        "Add them in Vercel → Settings → Environment Variables (Production), then redeploy.",
+      { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    url!,
+    key!,
     {
       cookies: {
         getAll() {
