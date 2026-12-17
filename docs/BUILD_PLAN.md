@@ -46,6 +46,13 @@ Working calls made while building 3.1 (Meredith can change any):
 - **Links** must be full `https://` addresses; an empty box removes the link. A contract found in PandaDoc can be saved with one click.
 - **Log contact** takes a date (today or earlier) and a one-line note (up to 200 characters). Today's date records the current time; an earlier date records noon Central. It counts as hearing from the client, so it can clear a stale flag, but it never moves "last heard from the client" backwards.
 
+Working calls made while building 2.7 (Meredith can change any):
+
+- **Which documents count as contracts:** names with Master Service Agreement, MSA, SOW, Statement of Work or Agreement. NDAs and blank templates are left out.
+- **Matching to a deal:** a Contract link on the deal that points at the document always wins. Otherwise the name is split on "|", "_" and dashes, the generic parts ("Flagship", "Master Service Agreement", month and year) are dropped, and what's left is compared with deal names, ignoring capitals, accents and punctuation. "Statement of Work_GG Soto" matches "GG Soto Performance Apparel". A document that fits no deal is kept but not shown. The PRD's naming ("Flagship | Master Service Agreement and SOW | [Client]") matches best.
+- **Status** is PandaDoc's: draft, sent, viewed, completed; anything else (expired, declined, waiting for approval) shows as "other". A document deleted in PandaDoc is removed from the dashboard on the next check.
+- **The schedule** is Vercel's (every 15 minutes, logged in `sync_runs` as "pandadoc"), not Supabase's, since Vercel Pro allows it.
+
 Working calls made while building 2.6 and 3.2 (Meredith can change any):
 
 - **HubSpot access is a service key**, not a private app: HubSpot no longer offers private apps on this account. Scopes: deals read/write, contacts read/write (also covers tasks, notes, calls and meetings), companies, owners, deal properties, sales email. Stored as `HUBSPOT_TOKEN` in Vercel only.
@@ -75,7 +82,9 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **3.1 accepted (Dec 16, 2026):** ticking a task on the live site saved.
 - **2.6 and 3.2 built (Dec 17, 2026):** HubSpot sync (`lib/hubspot/`, `/api/sync/quick` every minute, `/api/sync/nightly`), real saves to HubSpot, "Scheduled" delayed tasks, and task matching on the text before " | ". Migration 0007 adds HubSpot's stage IDs, the workflow delays and the sync's progress note. 67 automatic tests, plus an end-to-end test of the sync against a pretend HubSpot. Needs: migration 0007 run, `CRON_SECRET` in Vercel, then `remove_sample_data.sql` to go live.
 - **Live on real data (Dec 17, 2026):** sample data removed, sync running. 2026 goal of $4.2M added to `goals`; Meredith checked the 2026 numbers against HubSpot and they match.
-- **Next:** Meredith's week of checking (Rollout step 4), renaming old-style open tasks if wanted, then 2.7 once the PandaDoc key exists.
+- **HubSpot task cleanup (Dec 17, 2026):** 28 open old-style tasks on open deals renamed to "Task name | Deal name"; 27 from stages already passed, and all of De'Laija's leftovers, marked complete; her remaining 4 open-deal tasks moved to Morgan.
+- **2.7 built (Dec 17, 2026):** PandaDoc connector (`lib/pandadoc/`, `/api/pandadoc/sync` every 15 minutes). 85 automatic tests, plus an end-to-end test against a pretend PandaDoc.
+- **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph
 
@@ -181,7 +190,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 | 2.4 ✔ | **Action bar.** Overdue, Next up, By person, Gaps, Stale; filter by person; each user opens on their own list. | Each sample edge case shows up in the right view. | ✅ |
 | 2.5 ✔ | **Deal detail page.** Header, documents (with contract status), contacts, tasks, timeline, next step. | Click any card. | ✅ |
 | 2.6 ✔ | **HubSpot connector, read side.** Pull deals, tasks, activity, contacts, stage history; 1-minute check for changes; nightly resync. Sample data removed. | Board matches HubSpot. | ✅ |
-| 2.7 | **PandaDoc connector.** Contract status every 15 minutes, automatic name match. | Contract blocks show real status. | 🔒 PandaDoc API key |
+| 2.7 ✔ | **PandaDoc connector.** Contract status every 15 minutes, automatic name match. | Contract blocks show real status. | ✅ PandaDoc API key (added Dec 17) |
 
 ### Step 3: write-back
 

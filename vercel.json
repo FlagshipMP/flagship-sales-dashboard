@@ -1,7 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/sync/quick", "schedule": "* * * * *" },
-    { "path": "/api/sync/nightly", "schedule": "0 8 * * *" }
+    {
+      "path": "/api/sync/quick",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/sync/nightly",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/pandadoc/sync",
+      "schedule": "*/15 * * * *"
+    }
   ]
 }
