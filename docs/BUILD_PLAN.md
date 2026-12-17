@@ -58,6 +58,7 @@ Working calls made while building 2.6 and 3.2 (Meredith can change any):
 - **Scheduled dates** = the day the deal entered the stage + the workflow delay (3 days for both "Follow up if no reply" tasks and "Follow up on signature", stored in `task_templates.created_after_days`). Service keys can't read workflows, so if a delay changes in HubSpot, change it there too. If HubSpot hasn't created the task a day after its date, the workflow skipped it and it's no longer shown.
 - **Cancelled meetings** are left out. Notes count as client contact only when logged with "Log contact".
 - **Saves on real deals go to HubSpot** (3.2). Sample deals still use the stand-in.
+- **Before the goal year starts** (no goal set for the current year), the revenue tiles show next year's goal, with "Starts January 1" in place of ahead/behind. A goal for the current year, if added to `goals`, takes over.
 
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
 

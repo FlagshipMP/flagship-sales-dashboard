@@ -34,12 +34,13 @@ export async function getDashboardData(): Promise<DashboardData> {
   // The sample data pretends "today" is a fixed date; real data uses the real clock.
   const today = settings.data?.as_of ? new Date(settings.data.as_of) : new Date();
   const year = centralParts(today).year;
-  const goalRow = goals.data!.find((g) => g.year === year);
+  // This year's goal; before it's set (e.g. in December, ahead of the new year), next year's
+  const goalRow = goals.data!.find((g) => g.year === year) ?? goals.data!.find((g) => g.year === year + 1);
 
   return {
     today,
     usingSampleData: Boolean(settings.data?.sample_data),
-    goal: goalRow ? { year, amount: Number(goalRow.amount) } : null,
+    goal: goalRow ? { year: goalRow.year, amount: Number(goalRow.amount) } : null,
     stages: stages.data!.map((s) => ({ key: s.key, label: s.label, sortOrder: s.sort_order, isOpen: s.is_open })),
     deals: deals.data!.map((d) => ({
       id: d.hubspot_id,

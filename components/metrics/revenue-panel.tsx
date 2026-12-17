@@ -6,6 +6,7 @@ import {
   averageDaysInStage, daysToClose, dealsByStage, nurtureCount, openPipeline, winRate,
 } from "@/lib/rules/metrics";
 import { buildPacing } from "@/lib/rules/pacing";
+import { centralParts } from "@/lib/rules/time";
 import type { DashboardData } from "@/lib/data/dashboard";
 import { MonthlyBars } from "./monthly-bars";
 
@@ -33,6 +34,8 @@ export function RevenuePanel({ data, split }: { data: DashboardData; split: bool
   const stageDays = averageDaysInStage(visits, stages, today);
   const wins = winRate(deals, visits, stages, today);
   const ahead = pacing.ytd - pacing.goalToDate;
+  // Showing next year's goal ahead of time (no goal set for the current year)
+  const notStarted = centralParts(today).year < pacing.year;
 
   return (
     <section aria-labelledby="revenue-heading" className="space-y-4">
@@ -53,7 +56,9 @@ export function RevenuePanel({ data, split }: { data: DashboardData; split: bool
         </Tile>
 
         <Tile label="Pacing to goal" definition={DEFINITIONS.pacing}>
-          {pacing.goalMet ? (
+          {notStarted ? (
+            <Value>Starts January 1</Value>
+          ) : pacing.goalMet ? (
             <Value>Goal met</Value>
           ) : (
             <Value>{money(Math.abs(ahead))} {ahead >= 0 ? "ahead" : "behind"}</Value>
