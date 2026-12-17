@@ -100,7 +100,7 @@ The board shows one column per New Business stage: Target, New Lead, Scoping, Pr
 - Icons that light up when the Figma deck, prep doc and PandaDoc contract are linked.
 - A "Returning client" tag when the deal is with an existing client.
 
-Opening a card's checklist shows every task for its stage, each with an owner and a checkbox. Checking a task here completes it in HubSpot, and completing it in HubSpot checks it here. Some stage workflows include delays, so follow-up tasks (3 or 5 days with no client reply) are created only after the delay. Until then, the checklist shows those tasks greyed out as “Scheduled”, with the date HubSpot will create them, so the full stage is always visible. HubSpot task titles follow the format “Task name | Deal name”; the dashboard matches tasks on the text before the “ | “.
+Opening a card's checklist shows every task for its stage, each with an owner and a checkbox. Checking a task here completes it in HubSpot, and completing it in HubSpot checks it here. Some stage workflows include delays, so follow-up tasks (3 days with no client reply) are created only after the delay. Until then, the checklist shows those tasks greyed out as “Scheduled”, with the date HubSpot will create them, so the full stage is always visible. HubSpot task titles follow the format “Task name | Deal name”; the dashboard matches tasks on the text before the “ | “.
 
 **Stage tasks and who owns them**
 
