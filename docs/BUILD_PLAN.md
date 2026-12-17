@@ -46,6 +46,19 @@ Working calls made while building 3.1 (Meredith can change any):
 - **Links** must be full `https://` addresses; an empty box removes the link. A contract found in PandaDoc can be saved with one click.
 - **Log contact** takes a date (today or earlier) and a one-line note (up to 200 characters). Today's date records the current time; an earlier date records noon Central. It counts as hearing from the client, so it can clear a stale flag, but it never moves "last heard from the client" backwards.
 
+Working calls made while building 2.6 and 3.2 (Meredith can change any):
+
+- **HubSpot access is a service key**, not a private app: HubSpot no longer offers private apps on this account. Scopes: deals read/write, contacts read/write (also covers tasks, notes, calls and meetings), companies, owners, deal properties, sales email. Stored as `HUBSPOT_TOKEN` in Vercel only.
+- **No webhooks.** Service keys can't receive them. Instead the dashboard asks HubSpot every minute what changed (deals, tasks, emails, calls, meetings, notes) and copies those deals, so cards move within about a minute. Every night at 2am Central it copies everything again and removes deals deleted in HubSpot. Both runs are logged in `sync_runs`. Vercel's scheduler calls them with `CRON_SECRET`.
+- **Going live is one step:** the sync does nothing while the sample data is loaded. Running `remove_sample_data.sql` switches the dashboard to real data; the next minute's run copies all of HubSpot.
+- **Team members are linked to HubSpot users by email**, on every sync.
+- **Stage history** comes from HubSpot's history of the Deal Stage field, so Negotiation (which has no "date entered" field in HubSpot) is covered too.
+- **"Follow up if no reply" is in two stages,** so a task belongs to the stage the deal was in when HubSpot created it.
+- **Old-style task titles** (before the " | " format, e.g. "Draft contract/SOW:Trivergys") don't match an SOP task. They show under "Other tasks" on the deal page and still count in Overdue and Next up.
+- **Scheduled dates** = the day the deal entered the stage + the workflow delay (3 days for both "Follow up if no reply" tasks and "Follow up on signature", stored in `task_templates.created_after_days`). Service keys can't read workflows, so if a delay changes in HubSpot, change it there too. If HubSpot hasn't created the task a day after its date, the workflow skipped it and it's no longer shown.
+- **Cancelled meetings** are left out. Notes count as client contact only when logged with "Log contact".
+- **Saves on real deals go to HubSpot** (3.2). Sample deals still use the stand-in.
+
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
 
 ## Status
@@ -58,7 +71,9 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **2.4 built (Dec 16, 2026):** action bar beside the board: stale deals on top, then Overdue (with a count per person), Next up (3 business days, Fady first), By person, and Gaps. Filter by Everyone / Meredith / Fady / Morgan; each person opens on their own list. On the sample: 23 overdue tasks, 8 due next, 5 stale deals, 8 deals with gaps, matching every edge case listed in the sample file. 42 automatic tests.
 - **2.5 built (Dec 16, 2026):** deal page at `/deals/[id]` with the header (stage, Amount, service, lead source, client type, owner, dates, limit and stale flags), Next step, the current stage's checklist plus earlier stages' completed tasks (who and when), Timeline (stage history and activity, newest first), Documents with the PandaDoc status and days waiting for signature, and Contacts with last contact dates. Deal names on cards, the action bar and the closed columns open it.
 - **3.1 built (Dec 16, 2026):** task checkboxes (deal page and card checklist), editable deck / prep doc / contract / pre-read links, one-click save of a contract found in PandaDoc, and "Log contact", each with "Saving to HubSpot…" and a clear error. Saves go through a stand-in for HubSpot and are recorded in `pending_writes` (migration 0006). 52 automatic tests. Needs migration 0006 run and `SUPABASE_SECRET_KEY` added in Vercel.
-- **Next:** 2.6, 2.7 and 3.2, once the HubSpot private app and PandaDoc key exist.
+- **3.1 accepted (Dec 16, 2026):** ticking a task on the live site saved.
+- **2.6 and 3.2 built (Dec 17, 2026):** HubSpot sync (`lib/hubspot/`, `/api/sync/quick` every minute, `/api/sync/nightly`), real saves to HubSpot, "Scheduled" delayed tasks, and task matching on the text before " | ". Migration 0007 adds HubSpot's stage IDs, the workflow delays and the sync's progress note. 67 automatic tests, plus an end-to-end test of the sync against a pretend HubSpot. Needs: migration 0007 run, `CRON_SECRET` in Vercel, then `remove_sample_data.sql` to go live.
+- **Next:** check the live numbers against HubSpot (Rollout step 4), then 2.7 once the PandaDoc key exists.
 
 ## The approach in one paragraph
 
@@ -163,7 +178,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 | 2.3 ✔ | **Pipeline board.** Five columns plus collapsed Closed Won / Closed Lost; cards with everything in the PRD; checklist pop-up (read-only for now); live updates. | Change a sample deal's stage in Supabase and watch the card move within seconds. | ✅ |
 | 2.4 ✔ | **Action bar.** Overdue, Next up, By person, Gaps, Stale; filter by person; each user opens on their own list. | Each sample edge case shows up in the right view. | ✅ |
 | 2.5 ✔ | **Deal detail page.** Header, documents (with contract status), contacts, tasks, timeline, next step. | Click any card. | ✅ |
-| 2.6 | **HubSpot connector, read side.** Pull deals, tasks, activity, contacts, stage history; webhooks; 5-minute check; nightly resync. Sample data removed. | Board matches HubSpot. | 🔒 Token + webhook setup (Setup steps 2–3) |
+| 2.6 ✔ | **HubSpot connector, read side.** Pull deals, tasks, activity, contacts, stage history; 1-minute check for changes; nightly resync. Sample data removed. | Board matches HubSpot. | ✅ |
 | 2.7 | **PandaDoc connector.** Contract status every 15 minutes, automatic name match. | Contract blocks show real status. | 🔒 PandaDoc API key |
 
 ### Step 3: write-back
@@ -171,7 +186,7 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 | # | Milestone | You can check | Needs |
 | --- | --- | --- | --- |
 | 3.1 ✔ | **The buttons and forms.** Task checkboxes, editable link fields, "Log contact" (date + one-line note), with a "saving…" state and a clear error if a save fails. Wired to a stand-in that pretends to be HubSpot. | Click through every write action on sample data. | ✅ |
-| 3.2 | **Real HubSpot writes.** Complete task, update deal link fields, create deal note. The board updates when HubSpot confirms. | Do each action, then see it in HubSpot. | 🔒 Token with write scopes |
+| 3.2 ✔ | **Real HubSpot writes.** Complete task, update deal link fields, create deal note. The board updates when HubSpot confirms. | Do each action, then see it in HubSpot. | ✅ |
 
 **Where we stop for now: after 2.5 and 3.1.** That is the whole dashboard, clickable, on sample data, with no HubSpot access. 2.6, 2.7 and 3.2 follow once the private app exists.
 

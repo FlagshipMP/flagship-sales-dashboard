@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import {
-  bookingNeeded, checklist, isFigmaLink, stageAge, staleness, type CardTask, type StageRule,
+  bookingNeeded, checklist, isFigmaLink, scheduledTasks, stageAge, staleness, type CardTask, type DelayedTemplate, type StageRule,
 } from "@/lib/rules/board";
 import { centralMidnight, centralParts } from "@/lib/rules/time";
 
@@ -41,13 +41,14 @@ const num = (n: unknown) => (n === null || n === undefined ? null : Number(n));
 /** The New Business board, as the signed-in user can read it. */
 export async function getBoardData(today: Date): Promise<BoardData> {
   const supabase = await createClient();
-  const [stagesRes, dealsRes, ownersRes] = await Promise.all([
+  const [stagesRes, dealsRes, ownersRes, delayedRes] = await Promise.all([
     supabase.from("stages").select("key, label, sort_order, is_open, stage_limit_days, stale_after_days"),
     supabase
       .from("deals")
-      .select("hubspot_id, name, stage, amount, service_type, client_type, close_date, stage_entered_at, proposal_deck_url, proposal_content_doc_url, contract_url, last_client_contact_at, last_outreach_at")
+      .select("hubspot_id, name, stage, amount, service_type, client_type, close_date, stage_entered_at, proposal_deck_url, proposal_content_doc_url, contract_url, last_client_contact_at, last_outreach_at, owner_hubspot_id")
       .eq("pipeline", "new_business"),
     supabase.from("owners").select("hubspot_owner_id, first_name, last_name, active"),
+    supabase.from("task_templates").select("id, stage, sort_order, title, due_rule, created_after_days").not("created_after_days", "is", null),
   ]);
   for (const r of [stagesRes, dealsRes, ownersRes]) if (r.error) throw new Error(`Couldn't read the board: ${r.error.message}`);
 
@@ -75,7 +76,7 @@ export async function getBoardData(today: Date): Promise<BoardData> {
     ? await Promise.all([
         supabase
           .from("tasks")
-          .select("hubspot_id, deal_id, title, owner_hubspot_id, due_at, status, completed_at, task_templates(stage, sort_order, due_rule)")
+          .select("hubspot_id, deal_id, template_id, title, owner_hubspot_id, due_at, status, completed_at, task_templates(stage, sort_order, due_rule)")
           .in("deal_id", ids)
           .not("template_id", "is", null)
           .limit(10000),
@@ -90,9 +91,11 @@ export async function getBoardData(today: Date): Promise<BoardData> {
   );
 
   const tasksByDeal = new Map<string, (CardTask & { stage: string })[]>();
+  const templatesByDeal = new Map<string, Set<number>>();
   for (const t of tasksRes.data as unknown as TaskRow[]) {
     const tpl = Array.isArray(t.task_templates) ? t.task_templates[0] : t.task_templates;
     if (!tpl) continue;
+    templatesByDeal.set(t.deal_id, (templatesByDeal.get(t.deal_id) ?? new Set()).add(t.template_id));
     const owner = t.owner_hubspot_id ? owners.get(t.owner_hubspot_id) : undefined;
     const list = tasksByDeal.get(t.deal_id) ?? [];
     list.push({
@@ -102,6 +105,10 @@ export async function getBoardData(today: Date): Promise<BoardData> {
     });
     tasksByDeal.set(t.deal_id, list);
   }
+
+  // Empty until migration 0007 adds the delays
+  const delayed = ((delayedRes.data ?? []) as { id: number; stage: string; sort_order: number; title: string; due_rule: string; created_after_days: number }[])
+    .map((t): DelayedTemplate & { stage: string } => ({ id: t.id, stage: t.stage, order: t.sort_order, title: t.title, dueRule: t.due_rule, createdAfterDays: t.created_after_days }));
 
   const meetings = new Map<string, { intro: Date | null; presentation: Date | null }>();
   for (const m of meetingsRes.data as { deal_id: string; meeting_type: string | null; occurred_at: string }[]) {
@@ -135,7 +142,19 @@ export async function getBoardData(today: Date): Promise<BoardData> {
             deck: d.proposal_deck_url ? (isFigmaLink(d.proposal_deck_url) ? "figma" : "other") : null,
             prepDoc: !!d.proposal_content_doc_url,
             contract: d.contract_url ? "linked" : foundContracts.has(d.hubspot_id) ? "found" : null,
-            tasks: checklist((tasksByDeal.get(d.hubspot_id) ?? []).filter((t) => t.stage === s.key), today),
+            tasks: checklist(
+              [
+                ...(tasksByDeal.get(d.hubspot_id) ?? []).filter((t) => t.stage === s.key),
+                ...scheduledTasks(
+                  delayed.filter((t) => t.stage === s.key),
+                  templatesByDeal.get(d.hubspot_id) ?? new Set(),
+                  date(d.stage_entered_at),
+                  (d.owner_hubspot_id && owners.get(d.owner_hubspot_id)?.name) || "Deal owner",
+                  today,
+                ),
+              ],
+              today,
+            ),
           };
         })
         // Longest in stage first, so deals that have sat longest are at the top
@@ -159,6 +178,7 @@ export async function getBoardData(today: Date): Promise<BoardData> {
 type TaskRow = {
   hubspot_id: string;
   deal_id: string;
+  template_id: number;
   title: string;
   owner_hubspot_id: string | null;
   due_at: string | null;

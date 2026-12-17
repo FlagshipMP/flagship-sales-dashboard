@@ -204,7 +204,14 @@ function Tasks({ deal, today }: { deal: DealDetail; today: Date }) {
         <>
           <p className="mb-2 text-xs text-zinc-500">{done} of {total} done</p>
           <ul className="divide-y divide-zinc-100">
-            {items.map((t) => (
+            {items.map((t) => t.scheduledFor ? (
+              <li key={t.id} className="py-2 pl-6 text-sm text-zinc-400">
+                <span className="block">{t.title}</span>
+                <span className="block text-xs">
+                  Scheduled · HubSpot creates it {shortDate(t.scheduledFor)} · {t.ownerName}
+                </span>
+              </li>
+            ) : (
               <li key={t.id} className="py-2 text-sm">
                 <TaskCheckbox dealId={deal.id} taskId={t.id} done={t.done} title={t.title} className="gap-2">
                   <span className="task-title block text-zinc-900">{t.title}</span>

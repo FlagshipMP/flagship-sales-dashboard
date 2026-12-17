@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import {
-  checklist, isFigmaLink, stageAge, staleness, wholeDays, type CardTask, type StageRule,
+  checklist, isFigmaLink, scheduledTasks, stageAge, staleness, wholeDays, type CardTask, type StageRule,
 } from "@/lib/rules/board";
 import { daysBetween } from "@/lib/rules/time";
 
@@ -67,17 +67,20 @@ export async function getDeal(id: string, today: Date): Promise<DealDetail | nul
   if (error) throw new Error(`Couldn't read the deal: ${error.message}`);
   if (!d) return null;
 
-  const [stagesRes, ownersRes, historyRes, tasksRes, activityRes, contactsRes, contractsRes] = await Promise.all([
+  const [stagesRes, ownersRes, historyRes, tasksRes, activityRes, contactsRes, contractsRes, delayedRes] = await Promise.all([
     supabase.from("stages").select("key, label, sort_order, is_open, stage_limit_days, stale_after_days"),
     supabase.from("owners").select("hubspot_owner_id, first_name, last_name, active"),
     supabase.from("deal_stage_history").select("stage, entered_at, exited_at").eq("deal_id", id),
     supabase
       .from("tasks")
-      .select("hubspot_id, title, owner_hubspot_id, due_at, status, completed_at, completed_by_hubspot_id, task_templates(stage, sort_order, due_rule)")
+      .select("hubspot_id, template_id, title, owner_hubspot_id, due_at, status, completed_at, completed_by_hubspot_id, task_templates(stage, sort_order, due_rule)")
       .eq("deal_id", id),
     supabase.from("activities").select("hubspot_id, type, direction, occurred_at, meeting_type, summary").eq("deal_id", id).order("occurred_at", { ascending: false }).limit(500),
     supabase.from("deal_contacts").select("contacts(hubspot_id, first_name, last_name, title, email, last_contacted_at)").eq("deal_id", id),
     supabase.from("contracts").select("name, status, url, sent_at, completed_at").eq("deal_id", id),
+    d.stage
+      ? supabase.from("task_templates").select("id, sort_order, title, due_rule, created_after_days").eq("stage", d.stage).not("created_after_days", "is", null)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   for (const r of [stagesRes, ownersRes, historyRes, tasksRes, activityRes, contactsRes, contractsRes]) {
     if (r.error) throw new Error(`Couldn't read the deal: ${r.error.message}`);
@@ -111,7 +114,14 @@ export async function getDeal(id: string, today: Date): Promise<DealDetail | nul
     };
   });
   const sopTasks = all.filter((t) => t.stage);
-  const current = checklist(sopTasks.filter((t) => t.stage === d.stage), today);
+  // Tasks a workflow will create after a delay (empty until migration 0007 adds the delays)
+  const delayed = ((delayedRes.data ?? []) as { id: number; sort_order: number; title: string; due_rule: string; created_after_days: number }[])
+    .map((t) => ({ id: t.id, order: t.sort_order, title: t.title, dueRule: t.due_rule, createdAfterDays: t.created_after_days }));
+  const existingTemplates = new Set((tasksRes.data as unknown as { template_id: number | null }[]).map((t) => t.template_id).filter((x) => x !== null));
+  const dealOwner = d.owner_hubspot_id ? owners.get(d.owner_hubspot_id)?.name : undefined;
+  const scheduled = scheduledTasks(delayed, existingTemplates, date(d.stage_entered_at), dealOwner ?? "Deal owner", today)
+    .map((t) => ({ ...t, stage: d.stage!, stageLabel: stage?.label ?? "", completedBy: null }));
+  const current = checklist([...sopTasks.filter((t) => t.stage === d.stage), ...scheduled], today);
   const order = (key: string) => stages.get(key)?.sortOrder ?? 0;
   const earlierTasks = sopTasks
     .filter((t) => t.stage !== d.stage)

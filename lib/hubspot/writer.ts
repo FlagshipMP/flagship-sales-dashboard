@@ -1,4 +1,6 @@
 import "server-only";
+import { hubspot, hubspotConfigured } from "./client";
+import { LINK_PROPERTIES } from "./map";
 
 // The three changes the dashboard makes in HubSpot. Every save goes to HubSpot
 // first; the dashboard's own copy is only updated once HubSpot says yes.
@@ -18,7 +20,7 @@ export interface HubSpotWriter {
 export const STAND_IN_FAILURE = "fail-test";
 
 /**
- * Pretends to be HubSpot until the private app exists (milestone 3.2 replaces it).
+ * Pretends to be HubSpot, for the sample data.
  * Takes about half a second, like a real request, and always says yes, unless
  * the text contains "fail-test".
  */
@@ -39,7 +41,45 @@ export const standInWriter: HubSpotWriter = {
 
 const pause = () => new Promise((r) => setTimeout(r, 500));
 
-/** The writer to use. Only the stand-in exists until the HubSpot token arrives. */
+/** The real thing: changes HubSpot through the API with the service key. */
+export const apiWriter: HubSpotWriter = {
+  async setTaskDone(taskId, done) {
+    await hubspot(`/crm/v3/objects/tasks/${encodeURIComponent(taskId)}`, {
+      method: "PATCH",
+      body: { properties: { hs_task_status: done ? "COMPLETED" : "NOT_STARTED" } },
+    });
+  },
+  async setDealLink(dealId, field, url) {
+    await hubspot(`/crm/v3/objects/deals/${encodeURIComponent(dealId)}`, {
+      method: "PATCH",
+      body: { properties: { [LINK_PROPERTIES[field]]: url ?? "" } },
+    });
+  },
+  async createDealNote(dealId, at, body) {
+    const note = await hubspot<{ id: string }>("/crm/v3/objects/notes", {
+      method: "POST",
+      body: {
+        properties: { hs_timestamp: at.toISOString(), hs_note_body: body },
+        // 214 = HubSpot's standard "note to deal" link
+        associations: [{ to: { id: dealId }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 214 }] }],
+      },
+    });
+    return String(note.id);
+  },
+};
+
+const isSample = (id: string) => id.startsWith("sample-");
+
+/**
+ * The writer to use. Sample deals and tasks (IDs starting "sample-") always use
+ * the stand-in, so they never reach HubSpot. Everything else goes to HubSpot once
+ * HUBSPOT_TOKEN is set.
+ */
 export function hubspotWriter(): HubSpotWriter {
-  return standInWriter;
+  const real = () => (hubspotConfigured() ? apiWriter : standInWriter);
+  return {
+    setTaskDone: (taskId, done) => (isSample(taskId) ? standInWriter : real()).setTaskDone(taskId, done),
+    setDealLink: (dealId, field, url) => (isSample(dealId) ? standInWriter : real()).setDealLink(dealId, field, url),
+    createDealNote: (dealId, at, body) => (isSample(dealId) ? standInWriter : real()).createDealNote(dealId, at, body),
+  };
 }

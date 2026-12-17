@@ -53,6 +53,8 @@ export type CardTask = {
   dueAt: Date | null;
   done: boolean;
   completedAt: Date | null;
+  /** Set for a task a workflow hasn't created yet: the date HubSpot will create it. */
+  scheduledFor?: Date | null;
 };
 
 export type ChecklistItem = CardTask & {
@@ -66,15 +68,48 @@ export function checklist(tasks: CardTask[], today: Date) {
   const sorted = [...tasks].sort((a, b) => a.order - b.order);
   const items: ChecklistItem[] = sorted.map((t, i) => ({
     ...t,
-    overdue: !t.done && t.dueAt !== null && t.dueAt < today,
-    waitingOn: !t.done && t.dueAt === null ? (sorted[i - 1]?.title ?? null) : null,
+    overdue: !t.scheduledFor && !t.done && t.dueAt !== null && t.dueAt < today,
+    waitingOn: !t.scheduledFor && !t.done && t.dueAt === null ? (sorted[i - 1]?.title ?? null) : null,
   }));
   return {
     items,
     done: items.filter((t) => t.done).length,
     total: items.length,
-    next: items.find((t) => !t.done) ?? null,
+    next: items.find((t) => !t.done && !t.scheduledFor) ?? null,
   };
+}
+
+export type DelayedTemplate = {
+  id: number;
+  order: number;
+  title: string;
+  dueRule: string;
+  createdAfterDays: number;
+};
+
+/**
+ * Tasks a workflow creates only after a delay (like "Follow up if no reply"),
+ * shown greyed out as "Scheduled" until HubSpot creates them. The date is the
+ * day the deal entered the stage plus the delay. If a day passes after that
+ * date with no task, the workflow skipped it (for example, the client replied),
+ * and it's no longer shown.
+ */
+export function scheduledTasks(
+  templates: DelayedTemplate[],
+  existingTemplateIds: Set<number>,
+  stageEnteredAt: Date | null,
+  ownerName: string,
+  today: Date,
+): CardTask[] {
+  if (!stageEnteredAt) return [];
+  return templates
+    .filter((t) => !existingTemplateIds.has(t.id))
+    .map((t) => ({ t, at: new Date(stageEnteredAt.getTime() + t.createdAfterDays * 86_400_000) }))
+    .filter(({ at }) => today.getTime() < at.getTime() + 86_400_000)
+    .map(({ t, at }) => ({
+      id: `scheduled-${t.id}`, title: t.title, order: t.order, dueRule: t.dueRule,
+      ownerName, ownerActive: true, dueAt: null, done: false, completedAt: null, scheduledFor: at,
+    }));
 }
 
 /** Which booking the stage needs: the intro call in New Lead, the presentation by the end of Scoping. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklist, isFigmaLink, stageAge, staleness, type CardTask, type StageRule } from "./board";
+import { checklist, isFigmaLink, scheduledTasks, stageAge, staleness, type CardTask, type StageRule } from "./board";
 
 const today = new Date("2027-04-15T15:00:00Z");
 const ago = (days: number, hours = 0) => new Date(today.getTime() - (days * 24 + hours) * 3600_000);
@@ -65,5 +65,28 @@ describe("Figma links", () => {
     expect(isFigmaLink("https://flagship.agency/proposals/x")).toBe(false);
     expect(isFigmaLink("https://figma.com.evil.example/x")).toBe(false);
     expect(isFigmaLink(null)).toBe(false);
+  });
+});
+
+describe("scheduled tasks", () => {
+  const tpl = [{ id: 7, order: 4, title: "Follow up if no reply", dueRule: "3 days", createdAfterDays: 3 }];
+  const entered = new Date("2026-12-14T15:00:00Z");
+  it("shows a delayed task greyed out with the date HubSpot will create it", () => {
+    const [s] = scheduledTasks(tpl, new Set(), entered, "Morgan", new Date("2026-12-15T15:00:00Z"));
+    expect(s).toMatchObject({ title: "Follow up if no reply", scheduledFor: new Date("2026-12-17T15:00:00Z"), done: false });
+  });
+  it("drops it once HubSpot has created the task", () => {
+    expect(scheduledTasks(tpl, new Set([7]), entered, "Morgan", new Date("2026-12-15T15:00:00Z"))).toEqual([]);
+  });
+  it("drops it a day after its date if HubSpot never created it (the workflow skipped it)", () => {
+    expect(scheduledTasks(tpl, new Set(), entered, "Morgan", new Date("2026-12-18T14:00:00Z"))).toHaveLength(1);
+    expect(scheduledTasks(tpl, new Set(), entered, "Morgan", new Date("2026-12-18T16:00:00Z"))).toEqual([]);
+  });
+  it("counts in the stage total but is never next, overdue or waiting", () => {
+    const today = new Date("2026-12-15T15:00:00Z");
+    const real = { id: "a", title: "Reply and book", order: 1, dueRule: null, ownerName: "Morgan", ownerActive: true, dueAt: null, done: true, completedAt: today };
+    const list = checklist([real, ...scheduledTasks(tpl, new Set(), entered, "Morgan", today)], today);
+    expect(list).toMatchObject({ done: 1, total: 2, next: null });
+    expect(list.items[1]).toMatchObject({ overdue: false, waitingOn: null });
   });
 });
