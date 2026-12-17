@@ -74,7 +74,8 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **3.1 built (Dec 16, 2026):** task checkboxes (deal page and card checklist), editable deck / prep doc / contract / pre-read links, one-click save of a contract found in PandaDoc, and "Log contact", each with "Saving to HubSpot…" and a clear error. Saves go through a stand-in for HubSpot and are recorded in `pending_writes` (migration 0006). 52 automatic tests. Needs migration 0006 run and `SUPABASE_SECRET_KEY` added in Vercel.
 - **3.1 accepted (Dec 16, 2026):** ticking a task on the live site saved.
 - **2.6 and 3.2 built (Dec 17, 2026):** HubSpot sync (`lib/hubspot/`, `/api/sync/quick` every minute, `/api/sync/nightly`), real saves to HubSpot, "Scheduled" delayed tasks, and task matching on the text before " | ". Migration 0007 adds HubSpot's stage IDs, the workflow delays and the sync's progress note. 67 automatic tests, plus an end-to-end test of the sync against a pretend HubSpot. Needs: migration 0007 run, `CRON_SECRET` in Vercel, then `remove_sample_data.sql` to go live.
-- **Next:** check the live numbers against HubSpot (Rollout step 4), then 2.7 once the PandaDoc key exists.
+- **Live on real data (Dec 17, 2026):** sample data removed, sync running. 2026 goal of $4.2M added to `goals`; Meredith checked the 2026 numbers against HubSpot and they match.
+- **Next:** Meredith's week of checking (Rollout step 4), renaming old-style open tasks if wanted, then 2.7 once the PandaDoc key exists.
 
 ## The approach in one paragraph
 
