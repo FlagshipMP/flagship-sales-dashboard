@@ -86,6 +86,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **2.7 built (Dec 17, 2026):** PandaDoc connector (`lib/pandadoc/`, `/api/pandadoc/sync` every 15 minutes). 85 automatic tests, plus an end-to-end test against a pretend PandaDoc.
 - **2.7 accepted (Dec 17, 2026):** Trivergys's contract shows as Viewed on the live site.
 - **View-only sign-ins (Dec 17, 2026):** a `viewer` role (migration 0008) sees the whole dashboard with a "View only" badge, no checkboxes, link editing or Log contact, and the server refuses any save from it. Leo (Meredith's mentor, leo@servant.io) added as the first viewer. Google sign-in no longer limits the picker to flagship.agency; the access list still decides who gets in. Morgan is switched on by setting `can_sign_in` to true.
+- **Access confirmed (Dec 17, 2026):** Meredith and Morgan sign in as members, Leo as a viewer.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph
