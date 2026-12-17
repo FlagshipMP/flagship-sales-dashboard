@@ -84,6 +84,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **Live on real data (Dec 17, 2026):** sample data removed, sync running. 2026 goal of $4.2M added to `goals`; Meredith checked the 2026 numbers against HubSpot and they match.
 - **HubSpot task cleanup (Dec 17, 2026):** 28 open old-style tasks on open deals renamed to "Task name | Deal name"; 27 from stages already passed, and all of De'Laija's leftovers, marked complete; her remaining 4 open-deal tasks moved to Morgan.
 - **2.7 built (Dec 17, 2026):** PandaDoc connector (`lib/pandadoc/`, `/api/pandadoc/sync` every 15 minutes). 85 automatic tests, plus an end-to-end test against a pretend PandaDoc.
+- **2.7 accepted (Dec 17, 2026):** Trivergys's contract shows as Viewed on the live site.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph
