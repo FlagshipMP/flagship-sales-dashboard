@@ -10,6 +10,9 @@ import { centralParts } from "@/lib/rules/time";
 import type { DashboardData } from "@/lib/data/dashboard";
 import { MonthlyBars } from "./monthly-bars";
 
+// "$4.7M", "$4.2M": the goal as the PRD's definitions write it
+const millions = (n: number) => `$${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}M`;
+
 export function RevenuePanel({ data, split }: { data: DashboardData; split: boolean }) {
   if (!data.goal) {
     return (
@@ -48,14 +51,14 @@ export function RevenuePanel({ data, split }: { data: DashboardData; split: bool
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label={`Contracted revenue, ${pacing.year} to date`} definition={DEFINITIONS.revenueYtd}>
+        <Tile label={`Contracted revenue, ${pacing.year} to date`} definition={DEFINITIONS.revenueYtd.replace("2027", String(pacing.year))}>
           <Value big>{money(pacing.ytd)}</Value>
           {split && (
             <Detail>New {money(pacing.ytdNew)} · Returning {money(pacing.ytdReturning)}</Detail>
           )}
         </Tile>
 
-        <Tile label="Pacing to goal" definition={DEFINITIONS.pacing}>
+        <Tile label="Pacing to goal" definition={DEFINITIONS.pacing.replace("$4.7M", millions(pacing.goal)).replace("2027", String(pacing.year))}>
           {notStarted ? (
             <Value>Starts January 1</Value>
           ) : pacing.goalMet ? (
