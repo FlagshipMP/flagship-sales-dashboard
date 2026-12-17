@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveDealLink } from "@/app/actions/writes";
 import type { LinkField as Field } from "@/lib/hubspot/writer";
+import { useReadOnly } from "./read-only";
 
 /** One of the deal's links, with Edit / Save. An empty box clears the link. */
 export function LinkField({
@@ -17,6 +18,7 @@ export function LinkField({
   /** A link found elsewhere (e.g. the contract in PandaDoc) that can be saved with one click. */
   suggestion?: string;
 }) {
+  const readOnly = useReadOnly();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(url ?? "");
   const [pending, startTransition] = useTransition();
@@ -86,7 +88,7 @@ export function LinkField({
           ) : (
             <span className="text-zinc-400">No link</span>
           )}
-          <button
+          {!readOnly && <button
             type="button"
             onClick={() => {
               setValue(url ?? "");
@@ -95,8 +97,8 @@ export function LinkField({
             className="text-xs text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline"
           >
             {url ? "Edit" : "Add link"}
-          </button>
-          {!url && suggestion && (
+          </button>}
+          {!readOnly && !url && suggestion && (
             <button
               type="button"
               disabled={pending}

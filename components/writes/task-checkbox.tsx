@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { setTaskDone } from "@/app/actions/writes";
+import { useReadOnly } from "./read-only";
 
 /**
  * A task's checkbox. Ticks straight away, shows "Saving…" while HubSpot confirms,
@@ -17,6 +18,7 @@ export function TaskCheckbox({
   children: React.ReactNode;
   className?: string;
 }) {
+  const readOnly = useReadOnly();
   const [shown, setShown] = useOptimistic(done);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +42,9 @@ export function TaskCheckbox({
         type="checkbox"
         checked={shown}
         onChange={toggle}
-        disabled={pending}
-        className="mt-0.5 shrink-0 cursor-pointer disabled:cursor-wait"
-        aria-label={`${title}: ${shown ? "done" : "open"}. ${shown ? "Untick to reopen" : "Tick to mark done"}`}
+        disabled={pending || readOnly}
+        className={`mt-0.5 shrink-0 ${readOnly ? "cursor-default" : "cursor-pointer disabled:cursor-wait"}`}
+        aria-label={readOnly ? `${title}: ${shown ? "done" : "open"}` : `${title}: ${shown ? "done" : "open"}. ${shown ? "Untick to reopen" : "Tick to mark done"}`}
       />
       <div className={`min-w-0 flex-1 ${shown ? "[&>.task-title]:text-zinc-400 [&>.task-title]:line-through" : ""}`}>
         {children}

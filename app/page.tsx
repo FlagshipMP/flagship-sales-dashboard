@@ -6,6 +6,7 @@ import { getActionData } from "@/lib/data/actions";
 import { getBoardData } from "@/lib/data/board";
 import { getDashboardData } from "@/lib/data/dashboard";
 import { SiteHeader } from "@/components/layout/site-header";
+import { ReadOnly } from "@/components/writes/read-only";
 
 // Revenue panel, then the pipeline board with the action bar beside it.
 export default async function DashboardPage({ searchParams }: PageProps<"/">) {
@@ -21,6 +22,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const view = ACTION_VIEWS.includes(one(params.view) as ActionView) ? (one(params.view) as ActionView) : "overdue";
 
   return (
+    <ReadOnly value={member.role === "viewer"}>
     <main className="flex flex-1 flex-col bg-zinc-50">
       <SiteHeader member={member} usingSampleData={data.usingSampleData} today={data.today} />
 
@@ -43,5 +45,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         </aside>
       </div>
     </main>
+    </ReadOnly>
   );
 }

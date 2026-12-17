@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { logContact } from "@/app/actions/writes";
+import { useReadOnly } from "./read-only";
 
 const NOTE_MAX = 200;
 
@@ -17,6 +18,9 @@ export function LogContact({ dealId, today }: { dealId: string; today: string })
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const readOnly = useReadOnly();
+
+  if (readOnly) return null;
 
   if (!open) {
     return (

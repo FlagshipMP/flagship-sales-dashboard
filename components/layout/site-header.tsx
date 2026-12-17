@@ -15,6 +15,9 @@ export function SiteHeader({ member, usingSampleData, today }: { member: TeamMem
             {member.name}
             {member.title ? ` · ${member.title}` : ""}
           </span>
+          {member.role === "viewer" && (
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">View only</span>
+          )}
           <form action="/auth/signout" method="post">
             <button className="text-zinc-500 underline-offset-2 hover:underline">Sign out</button>
           </form>

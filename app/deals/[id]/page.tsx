@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { LinkField } from "@/components/writes/link-field";
 import { LogContact } from "@/components/writes/log-contact";
 import { TaskCheckbox } from "@/components/writes/task-checkbox";
+import { ReadOnly } from "@/components/writes/read-only";
 import { getCurrentMember } from "@/lib/auth";
 import { getSettings } from "@/lib/data/dashboard";
 import { getDeal, type DealDetail, type DealTask } from "@/lib/data/deal";
@@ -34,6 +35,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   const hubspotUrl = portal && !deal.id.startsWith("sample-") ? `https://app.hubspot.com/contacts/${portal}/record/0-3/${deal.id}` : null;
 
   return (
+    <ReadOnly value={member.role === "viewer"}>
     <main className="flex flex-1 flex-col bg-zinc-50">
       <SiteHeader member={member} usingSampleData={settings.usingSampleData} today={today} />
 
@@ -55,6 +57,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
         </div>
       </div>
     </main>
+    </ReadOnly>
   );
 }
 

@@ -23,6 +23,7 @@ const LINK_COLUMNS: Record<LinkField, string> = {
 
 const NOT_SET_UP =
   "Saving isn't switched on yet: the server's Supabase secret key needs adding in Vercel. Nothing was changed.";
+const VIEW_ONLY = "You have view-only access, so nothing can be changed from your sign-in.";
 const MIRROR_LAG = "Saved in HubSpot. The dashboard's copy didn't update, so it may take until the next sync to show.";
 
 /** The signed-in team member, checked by the database (row-level security), or null. */
@@ -33,10 +34,10 @@ async function signedInMember() {
   if (!email) return null;
   const { data: member } = await supabase
     .from("team_members")
-    .select("email, name, hubspot_owner_id")
+    .select("email, name, hubspot_owner_id, role")
     .eq("email", email)
     .maybeSingle();
-  return member as { email: string; name: string; hubspot_owner_id: string | null } | null;
+  return member as { email: string; name: string; hubspot_owner_id: string | null; role: string } | null;
 }
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -73,6 +74,7 @@ async function send(
 export async function setTaskDone(dealId: string, taskId: string, done: boolean): Promise<WriteResult> {
   const member = await signedInMember();
   if (!member) return { ok: false, error: "You're signed out. Refresh the page and sign in again." };
+  if (member.role === "viewer") return { ok: false, error: VIEW_ONLY };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: NOT_SET_UP };
 
@@ -100,6 +102,7 @@ export async function setTaskDone(dealId: string, taskId: string, done: boolean)
 export async function saveDealLink(dealId: string, field: LinkField, raw: string): Promise<WriteResult> {
   const member = await signedInMember();
   if (!member) return { ok: false, error: "You're signed out. Refresh the page and sign in again." };
+  if (member.role === "viewer") return { ok: false, error: VIEW_ONLY };
   if (!(field in LINK_COLUMNS)) return { ok: false, error: "Unknown field." };
   const link = checkLink(raw);
   if (!link.ok) return link;
@@ -121,6 +124,7 @@ export async function saveDealLink(dealId: string, field: LinkField, raw: string
 export async function logContact(dealId: string, date: string, rawNote: string): Promise<WriteResult> {
   const member = await signedInMember();
   if (!member) return { ok: false, error: "You're signed out. Refresh the page and sign in again." };
+  if (member.role === "viewer") return { ok: false, error: VIEW_ONLY };
   const { today } = await getSettings();
   const when = contactMoment(date, today);
   if (!when.ok) return when;

@@ -8,6 +8,8 @@ export type TeamMember = {
   name: string;
   title: string | null;
   email: string;
+  /** "viewer" = read only: no buttons, and the server refuses saves. */
+  role: "member" | "viewer";
 };
 
 /**
@@ -23,7 +25,7 @@ export async function getCurrentMember(): Promise<TeamMember> {
   // The database only returns this row if the email is allowlisted and active.
   const { data: member } = await supabase
     .from("team_members")
-    .select("id, slug, name, title, email")
+    .select("id, slug, name, title, email, role")
     .eq("email", email)
     .maybeSingle();
 

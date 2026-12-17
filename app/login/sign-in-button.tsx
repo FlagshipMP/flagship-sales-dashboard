@@ -12,8 +12,8 @@ export function SignInButton() {
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
-        // Only show flagship.agency accounts in Google's picker.
-        queryParams: { hd: "flagship.agency", prompt: "select_account" },
+        // Any Google account can try; only those on the access list get in.
+        queryParams: { prompt: "select_account" },
       },
     });
   }
