@@ -6,7 +6,8 @@ Dec 16, 2026 · Proposal for Meredith's review. No code written yet.
 
 1. **Vercel Pro** ($20/month) approved.
 2. **Task due dates:** HubSpot's due date is the truth. Tasks whose SOP due date depends on an earlier event, with no sensible HubSpot date, show "waiting on [previous step]" and are not counted overdue.
-3. **Task matching:** the dashboard matches HubSpot tasks to SOP tasks by exact title. Meredith aligns the workflow task titles to the PRD table during the Rollout step 1 cleanup.
+3. **Task matching (updated with the Dec 16 PRD):** HubSpot task titles follow "Task name | Deal name". The dashboard matches on the text before " | " exactly against the SOP task names, and shows only that part. Meredith aligns the workflow task titles to the PRD table during the Rollout step 1 cleanup.
+4. **Delayed tasks (Dec 16 PRD):** follow-up tasks that a workflow creates only after a delay show in the checklist greyed out as "Scheduled", with the date HubSpot will create them, so the whole stage is visible. Built in 2.6, since the dates come from HubSpot.
 
 Working calls made while building 2.2 (Meredith can change any):
 
