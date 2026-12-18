@@ -8,7 +8,7 @@ Flagship needs one live view that shows how sales are pacing against the $4.7M 2
 
 **Goals**
 
-- Show contracted revenue and pacing against a $4.7M goal, spread evenly across the year ($391,667 a month to start), with the monthly target recalculated each time a month closes.
+- Show contracted revenue and pacing against each year’s goal: $4.2M for 2026 and $4.7M for 2027. Each year’s goal is spread evenly across its months (for 2027, $391,667 a month to start), with the monthly target recalculated each time a month closes.
 - Show every open New Business deal on a pipeline board that updates within seconds of a change in HubSpot.
 - Assign each stage task to the role responsible (Morgan, Fady or Meredith), not to the deal owner.
 - Make it obvious what is overdue, what is next, and which prospects have gone stale.
@@ -49,7 +49,7 @@ v1 reads from HubSpot and writes back only three things: completed tasks, deal l
 - Moving deals between stages, editing amounts or creating deals from the dashboard.
 - The Nurture pipeline, beyond a count of its deals.
 - Reading Gmail directly to find the last client email.
-- Forecasting by deal probability.
+- Cost of sale (the sales effort is small: Fady, with support from Meredith and Morgan).
 
 **Phase 2**
 
@@ -66,11 +66,11 @@ The top of the dashboard shows the numbers below. Each tile prints its definitio
 | --- | --- | --- |
 | Contracted revenue by month | Bar per month, Jan to Dec 2027, against each month's target | Sum of Amount on New Business deals moved to Closed Won, by close date month. |
 | Contracted revenue, year to date | One number | Sum of Amount on New Business deals Closed Won since Jan 1, 2027. |
-| Pacing to goal | Year-to-date total vs. goal to date, the dollars still needed, and this month's live target | Goal is $4.7M for 2027. Each open month's target = (goal minus revenue in closed months) divided by the months left, this month included. |
+| Pacing to goal | The $4.7M annual goal, year-to-date total vs. goal to date, the dollars still needed, and this month's live target | Goal is $4.7M for 2027. Each open month's target = (goal minus revenue in closed months) divided by the months left, this month included. |
 | Open pipeline | Total Amount of open deals | Sum of Amount on open New Business deals, Target through Negotiation. Deals with no Amount count as $0. |
 | Deals in each stage | Count and total Amount per stage | Open New Business deals in each stage right now. |
-| Days to close | Median days, with the average beside it | Days from deal created to Closed Won, for deals won in the last 6 months. |
-| Average days in each stage | Days per stage | Average time deals spent in each stage, for deals that left that stage in the last 6 months. |
+| Days to close | Median days, with the average beside it | Days from entering Scoping (first call held) to Closed Won, for deals won in the last 6 months. Time in Target and New Lead is not counted. |
+| Average days in each stage | Days per stage | Average days in Scoping, Proposal and Negotiation, for deals that left the stage in the last 6 months. Negotiation runs until the deal closes won or lost. Target and New Lead are shown apart and do not count toward sales speed. |
 | Days in current stage | On each deal card | Days since the deal entered its current stage. Turns amber past the stage limit (see Pipeline board). |
 | Win rate, Proposal to Closed Won | Percent, rolling 6 months, with the dollar win rate beside it | Of deals that reached Proposal and then closed in the last 6 months, the share that closed won, by count of deals. |
 
@@ -82,13 +82,29 @@ The goal starts at an even $391,667 a month. When a month closes, its actual con
 - A month closes at midnight Central time on its last day. Closed months keep their actual and show the target they had at the time.
 - The current month's progress updates live as deals close.
 
-A toggle on the revenue tiles splits new clients from returning clients. Both count toward the goal.
+There is no new-versus-returning toggle. Two tiles show the split instead: open pipeline value for new vs. returning clients, and contracted revenue from returning clients this year with a count of returning-client SOWs. Growing returning-client SOWs is a 2027 priority.
+
+**Weighted pipeline and forecast**
+
+- **Weighted pipeline:** Amount × the stage’s probability in HubSpot (Target 1%, New Lead 10%, Scoping 40%, Proposal 60%, Negotiation 80%), summed across open deals. Shown beside open pipeline.
+- **Forecast by month:** weighted pipeline placed in each deal’s estimated close month, stacked on top of contracted revenue in the monthly chart. Flagship doesn’t set a close date until a deal closes, so the dashboard estimates one: the date the deal entered its current stage, plus the average days from that stage to Closed Won over the last 6 months. If a close date is entered in HubSpot, that date is used instead. This shows where revenue is expected to land against each month’s target, not just what is signed.
+- **Forecast pacing:** contracted plus weighted forecast for the year vs. the $4.7M goal, beside the contracted-only pacing.
+- Close date in HubSpot stays as it is today: set when a deal moves to Closed Won or Closed Lost.
+
+**Admin settings page**
+
+A settings page, visible to Meredith only, holds the values the dashboard calculates from, so none of them are hard-coded:
+
+- Annual goal for each year ($4.2M for 2026, $4.7M for 2027), with an option to set each month’s target by hand instead of an even split.
+- Stage limits and staleness thresholds.
+- The stage task list: task names, owners and due days, matching the HubSpot workflows.
+- Who can sign in.
 
 For reference, the win rate on today's HubSpot data is 50%: 6 won and 6 lost among deals that reached Proposal since mid-June 2026. Two of the wins are add-on SOWs for existing clients.
 
 ## Pipeline board
 
-The board shows one column per New Business stage: Target, New Lead, Scoping, Proposal and Negotiation. Closed Won and Closed Lost for the current month appear as two collapsed columns at the end. A card moves within seconds of its stage changing in HubSpot.
+The board shows one column per New Business stage: Target, New Lead, Scoping, Proposal and Negotiation. Closed Won and Closed Lost for the current month appear as two collapsed columns at the end. All open stages fit on one laptop screen without scrolling sideways. A card moves within seconds of its stage changing in HubSpot.
 
 **Each card shows**
 
@@ -242,7 +258,7 @@ HubSpot stays the source of truth. The dashboard keeps a copy in its database fo
 6. Make Morgan the owner of every open New Business deal. That includes deals Fady owns today, the five still owned by De'Laija (Robles, GG Soto, Bexo, Inner Beauty, Trivergys) and the three with no owner (CARRA, Christine Beebe, DŌSE).
 7. Replace Glow Pop's proposal deck link, which points to flagship.agency, with the Figma link.
 8. Fix email logging (Gmail extension or BCC address) for Meredith, Fady and Morgan.
-9. Optional: set the 2027 team goal in HubSpot to $4.7M so HubSpot's own reports match the dashboard.
+9. Turn on stage-calculated properties for Negotiation in the pipeline settings, so HubSpot tracks time spent there (it is off for that stage today). The 2027 team goal of $4.7M is set.
 
 ## Technical approach
 
@@ -256,6 +272,19 @@ The dashboard is a small web app built with Claude Code, with code in GitHub, ho
 - **PandaDoc.** Contract status is checked every 15 minutes, and matched to deals by client name.
 - **Sign-in.** Google sign-in, limited to an allowlist of flagship.agency addresses: Meredith, Fady and Morgan in v1. Patrick and the project managers are added in phase 2.
 - **Secrets.** The HubSpot token and PandaDoc key are stored as Vercel environment variables, never in GitHub.
+
+**Audit trail**
+
+The HubSpot token belongs to the app, not to a person, so HubSpot alone can’t tell who made a change from the dashboard. Every write (task completed, link saved, contact logged) is therefore recorded twice:
+
+- In a Supabase audit log with the signed-in user, the deal, the field, the old and new value, and the time.
+- On the HubSpot deal, as a note or a “Last updated in dashboard by” field naming that user, so the HubSpot record shows who did it.
+
+The deal page shows this history. Test it by having Morgan make a change and confirming her name appears, not Meredith’s.
+
+**Speed**
+
+The deal page opens in under one second, from data already in Supabase, then refreshes from HubSpot in the background.
 
 **Setup steps**
 
