@@ -57,11 +57,24 @@ export function nurtureCount(deals: Deal[]) {
 const inLastSixMonths = (d: Date | null, today: Date): d is Date =>
   d !== null && d > monthsBefore(today, 6) && d <= today;
 
-/** Days from deal created to Closed Won, for deals won in the last 6 months. */
-export function daysToClose(deals: Deal[], today: Date) {
+/**
+ * Days from first entering Scoping (first call held) to Closed Won, for deals won
+ * in the last 6 months. Time in Target and New Lead isn't counted. Deals that
+ * never went through Scoping (add-ons, deals entered after they were won) are left out.
+ */
+export function daysToClose(deals: Deal[], visits: StageVisit[], today: Date) {
+  const scopingStart = new Map<string, Date>();
+  for (const v of visits) {
+    if (v.stage !== "scoping") continue;
+    const seen = scopingStart.get(v.dealId);
+    if (!seen || v.enteredAt < seen) scopingStart.set(v.dealId, v.enteredAt);
+  }
   const days = deals
-    .filter((d) => d.pipeline === "new_business" && d.stage === "closed_won" && d.createdAt && inLastSixMonths(d.closeDate, today))
-    .map((d) => daysBetween(d.createdAt!, d.closeDate!));
+    .filter((d) => d.pipeline === "new_business" && d.stage === "closed_won" && inLastSixMonths(d.closeDate, today))
+    .flatMap((d) => {
+      const start = scopingStart.get(d.id);
+      return start && start <= d.closeDate! ? [daysBetween(start, d.closeDate!)] : [];
+    });
   return { median: median(days), average: average(days), count: days.length };
 }
 

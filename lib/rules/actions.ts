@@ -109,6 +109,8 @@ export type GapInput = {
   contactCount: number;
   /** Open tasks whose owner is former staff or not on the team. */
   ownerlessTasks: { title: string; ownerName: string }[];
+  /** This stage's workflow tasks HubSpot never created for the deal. */
+  notCreatedTasks?: number;
 };
 
 const host = (url: string) => {
@@ -134,6 +136,7 @@ export function dealGaps(d: GapInput): string[] {
     gaps.push(d.contractFound ? "No contract link (a PandaDoc contract was found: add its link)" : "No contract link");
   }
   if (d.contactCount === 0) gaps.push("No contact on the deal");
+  if (d.notCreatedTasks) gaps.push(`${d.notCreatedTasks} stage task${d.notCreatedTasks === 1 ? "" : "s"} not created in HubSpot`);
   for (const t of d.ownerlessTasks) gaps.push(`No active owner for “${t.title}” (${t.ownerName})`);
   return gaps;
 }

@@ -16,7 +16,14 @@ describe("task titles", () => {
   it("matches on the text before ' | '", () => {
     expect(taskName("Follow up if no reply | Kestrel Studio")).toBe("Follow up if no reply");
     expect(taskName("Approve deck | Name | with a bar")).toBe("Approve deck");
-    expect(taskName("Draft contract/SOW:Trivergys")).toBe("Draft contract/SOW:Trivergys");
+  });
+  it("reads the old-style titles the workflows used before Dec 2026", () => {
+    expect(taskName("Draft contract/SOW:Robles BioCeutics")).toBe("Draft contract and SOW in PandaDoc");
+    expect(taskName("Confirm final terms with Fady/MeredithGG Soto Performance Apparel:")).toBe("Confirm final terms");
+    expect(taskName("Reply + book intro callDŌSE")).toBe("Reply and book the 60-minute intro discovery call");
+    expect(taskName("Follow up on client’s decision:FP Movement")).toBe("Follow up if no reply");
+    expect(taskName("Send contract for signature: Amico")).toBe("Send contract through PandaDoc and email, cc Fady");
+    expect(taskName("Call the printer")).toBe("Call the printer");
     expect(taskName("  Approve deck  ")).toBe("Approve deck");
   });
   it("reads status, due date and completion", () => {

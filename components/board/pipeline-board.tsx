@@ -17,9 +17,10 @@ export function PipelineBoard({ board }: { board: BoardData }) {
         Days in stage: {DEFINITIONS.daysInCurrentStage} Stale (red): no client reply for longer than the stage allows.
       </p>
 
-      <div className="flex gap-3 overflow-x-auto pb-2">
+      {/* The open stages share the width (each at least 11rem); the closed columns stay narrow. */}
+      <div className="flex gap-2 overflow-x-auto pb-2">
         {board.columns.map((col) => (
-          <div key={col.key} className="flex w-72 shrink-0 flex-col rounded-lg bg-zinc-100 p-2">
+          <div key={col.key} className="flex min-w-44 flex-1 basis-0 flex-col rounded-lg bg-zinc-100 p-2">
             <h3 className="flex items-baseline justify-between px-1 pb-2 text-xs font-semibold text-zinc-700">
               <span>
                 {col.label} <span className="font-normal text-zinc-500">· {col.cards.length}</span>
@@ -36,7 +37,7 @@ export function PipelineBoard({ board }: { board: BoardData }) {
         ))}
 
         {board.closed.map((col) => (
-          <details key={col.key} className="group w-14 shrink-0 rounded-lg bg-zinc-100 p-2 open:w-60">
+          <details key={col.key} className="group w-12 shrink-0 rounded-lg bg-zinc-100 p-2 open:w-56">
             <summary className="cursor-pointer list-none text-xs font-semibold text-zinc-700">
               <span className="block group-open:hidden [writing-mode:vertical-rl]">
                 {col.label} · {board.monthLabel} · {col.deals.length} · {moneyShort(col.total)}

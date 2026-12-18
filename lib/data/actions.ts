@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { dealGaps, PEOPLE_ORDER, type ActionTask, type Person } from "@/lib/rules/actions";
-import { checklist, stageAge, staleness, type CardTask, type StageRule } from "@/lib/rules/board";
+import { checklist, missingWorkflowTasks, stageAge, staleness, type CardTask, type StageRule } from "@/lib/rules/board";
 
 export type StaleDeal = {
   id: string;
@@ -68,17 +68,18 @@ export async function getActionData(today: Date): Promise<ActionData> {
   const ids = openDeals.map((d) => d.hubspot_id);
   if (!ids.length) return { people, tasks: [], stale: [], gaps: [] };
 
-  const [tasksRes, meetingsRes, contractsRes, contactsRes] = await Promise.all([
+  const [tasksRes, meetingsRes, contractsRes, contactsRes, workflowRes] = await Promise.all([
     supabase
       .from("tasks")
-      .select("hubspot_id, deal_id, title, owner_hubspot_id, due_at, status, completed_at, task_templates(stage, sort_order)")
+      .select("hubspot_id, deal_id, template_id, title, owner_hubspot_id, due_at, status, completed_at, task_templates(stage, sort_order)")
       .in("deal_id", ids)
       .limit(10000),
     supabase.from("activities").select("deal_id, meeting_type").in("deal_id", ids).eq("type", "meeting").limit(10000),
     supabase.from("contracts").select("deal_id").in("deal_id", ids),
     supabase.from("deal_contacts").select("deal_id").in("deal_id", ids).limit(10000),
+    supabase.from("task_templates").select("id, stage, sort_order, title, due_rule, assignee, created_after_days").eq("in_workflow", true),
   ]);
-  for (const r of [tasksRes, meetingsRes, contractsRes, contactsRes]) if (r.error) throw new Error(`Couldn't read the action bar: ${r.error.message}`);
+  for (const r of [tasksRes, meetingsRes, contractsRes, contactsRes, workflowRes]) if (r.error) throw new Error(`Couldn't read the action bar: ${r.error.message}`);
 
   const dealName = new Map(openDeals.map((d) => [d.hubspot_id, d.name]));
 
@@ -151,6 +152,13 @@ export async function getActionData(today: Date): Promise<ActionData> {
       hasIntroCall: intro.has(d.hubspot_id),
       hasPresentation: presentation.has(d.hubspot_id),
       contactCount: contactCount.get(d.hubspot_id) ?? 0,
+      notCreatedTasks: missingWorkflowTasks(
+        (workflowRes.data as { id: number; stage: string; sort_order: number; title: string; due_rule: string; assignee: string; created_after_days: number | null }[])
+          .filter((t) => t.stage === d.stage && t.created_after_days === null)
+          .map((t) => ({ id: t.id, order: t.sort_order, title: t.title, dueRule: t.due_rule, assignee: t.assignee })),
+        new Set(rows.filter((t) => t.deal_id === d.hubspot_id && t.template_id !== null).map((t) => t.template_id!)),
+        date(d.stage_entered_at), "", today,
+      ).length,
       ownerlessTasks: tasks
         .filter((t) => t.dealId === d.hubspot_id && t.ownerSlug === null)
         .map((t) => ({ title: t.title, ownerName: t.ownerName })),
@@ -170,6 +178,7 @@ export async function getActionData(today: Date): Promise<ActionData> {
 type TaskRow = {
   hubspot_id: string;
   deal_id: string;
+  template_id: number | null;
   title: string;
   owner_hubspot_id: string | null;
   due_at: string | null;

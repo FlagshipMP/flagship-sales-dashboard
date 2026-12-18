@@ -49,11 +49,41 @@ export function clientType(v: string | null | undefined): "new" | "returning" | 
   return null;
 }
 
-/** "Follow up if no reply | Kestrel Studio" → "Follow up if no reply". */
+/**
+ * Titles the stage workflows used before Dec 2026 ("Draft contract/SOW:Robles BioCeutics"),
+ * and the SOP task each one is. Matched on how the title starts, since the deal
+ * name was glued on with or without a colon or space.
+ */
+const OLD_TITLES: [string, string][] = [
+  ["Reply + book intro call", "Reply and book the 60-minute intro discovery call"],
+  ["Send pre-read to Fady", "Pre-read for Fady (Claude skill)"],
+  ["Confirm decision-maker, deal value + engagement type", "Confirm decision-maker, deal value and engagement type"],
+  ["Follow up, no reply yet", "Follow up if no reply"],
+  ["Follow up on client's decision", "Follow up if no reply"],
+  ["Add Granola notes + send follow-up", "Collect Granola notes and action steps"],
+  ["Follow up with Fady on proposal content", "Write proposal content (Google Doc)"],
+  ["Schedule proposal walkthrough", "Schedule proposal walkthrough"],
+  ["Build proposal deck in Figma", "Build proposal deck in Figma"],
+  ["Get deck approved, then move to Proposal", "Approve deck"],
+  ["Log walkthrough outcome + next step from Fady", "Log outcome and next steps from Fady"],
+  ["Confirm final terms with Fady/Meredith", "Confirm final terms"],
+  ["Draft contract/SOW", "Draft contract and SOW in PandaDoc"],
+  ["Send contract for signature", "Send contract through PandaDoc and email, cc Fady"],
+  ["Follow up on signature", "Follow up on signature"],
+];
+
+/**
+ * The SOP task name in a HubSpot task title: the text before " | "
+ * ("Follow up if no reply | Kestrel Studio" → "Follow up if no reply"),
+ * or for an old-style title, the SOP task it stands for.
+ */
 export function taskName(subject: string | null | undefined) {
   const s = (subject ?? "").trim();
   const i = s.indexOf(" | ");
-  return i === -1 ? s : s.slice(0, i).trim();
+  if (i !== -1) return s.slice(0, i).trim();
+  const plain = s.replace(/[’‘]/g, "'");
+  const old = OLD_TITLES.find(([start]) => plain.startsWith(start));
+  return old ? old[1] : s;
 }
 
 export function dealRow(id: string, p: Props, stageKeyById: Map<string, string>) {

@@ -61,7 +61,11 @@ Working calls made while building 2.6 and 3.2 (Meredith can change any):
 - **Team members are linked to HubSpot users by email**, on every sync.
 - **Stage history** comes from HubSpot's history of the Deal Stage field, so Negotiation (which has no "date entered" field in HubSpot) is covered too.
 - **"Follow up if no reply" is in two stages,** so a task belongs to the stage the deal was in when HubSpot created it.
-- **Old-style task titles** (before the " | " format, e.g. "Draft contract/SOW:Trivergys") don't match an SOP task. They show under "Other tasks" on the deal page and still count in Overdue and Next up.
+- **Old-style task titles** (before the " | " format, e.g. "Draft contract/SOW:Trivergys") are matched to their SOP task by how the title starts (list in `lib/hubspot/map.ts`), and shown under the SOP name (Dec 18).
+- **Every workflow step shows on the card (Dec 18).** A stage's workflow tasks that HubSpot never created for the deal (usually because the deal entered the stage before the workflow existed) show greyed out as "Not created in HubSpot", 2 hours after the stage change, and the deal gets a Gaps line. Tasks no workflow creates ("Send NDA through PandaDoc, if needed", the thank-you email, "Add Amount and deck link") are marked `in_workflow = false` (migration 0009) and show only once someone creates them.
+- **Days to close (Dec 18 PRD):** from the deal's first entry into Scoping to Closed Won, for deals won in the last 6 months. Deals that never went through Scoping (add-ons, deals entered after they were won) are left out.
+- **Deal page speed (Dec 18 PRD):** opens at once with a placeholder, reads everything from Supabase in one round trip, then reads that deal from HubSpot in the background (skipped if copied in the last 30 seconds) and redraws if anything changed.
+- **Board width (Dec 18 PRD):** the five open stages share the screen width (each at least 11rem). Below 1536px wide the action bar becomes a slide-out panel opened by an "Actions" button (with the overdue count); on wider screens it stays beside the board.
 - **Scheduled dates** = the day the deal entered the stage + the workflow delay (3 days for every follow-up: both "Follow up if no reply" tasks and "Follow up on signature"; confirmed by Meredith Dec 17, and the PRD's "3 or 5 days" is now "3 days". Stored in `task_templates.created_after_days`). Service keys can't read workflows, so if a delay changes in HubSpot, change it there too. If HubSpot hasn't created the task a day after its date, the workflow skipped it and it's no longer shown.
 - **Cancelled meetings** are left out. Notes count as client contact only when logged with "Log contact".
 - **Saves on real deals go to HubSpot** (3.2). Sample deals still use the stand-in.
@@ -88,6 +92,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **View-only sign-ins (Dec 17, 2026):** a `viewer` role (migration 0008) sees the whole dashboard with a "View only" badge, no checkboxes, link editing or Log contact, and the server refuses any save from it. Leo (Meredith's mentor, leo@servant.io) added as the first viewer. Google sign-in no longer limits the picker to flagship.agency; the access list still decides who gets in. Morgan is switched on by setting `can_sign_in` to true.
 - **Access confirmed (Dec 17, 2026):** Meredith and Morgan sign in as members, Leo as a viewer.
 - **Claude has direct Supabase access (Dec 18, 2026):** through Supabase's connector, approved by Meredith in the browser (no keys in chat). Claude runs SQL and migrations itself, still adding each migration as a numbered file, and tells Meredith before changing the live database.
+- **Group 2 bugs fixed (Dec 18, 2026):** days to close, missing tasks on cards, deal page speed, board width. 89 automatic tests.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph

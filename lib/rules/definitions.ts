@@ -8,7 +8,7 @@ export const DEFINITIONS = {
   openPipeline:
     "Sum of Amount on open New Business deals, Target through Negotiation. Deals with no Amount count as $0.",
   dealsInStage: "Open New Business deals in each stage right now.",
-  daysToClose: "Days from deal created to Closed Won, for deals won in the last 6 months.",
+  daysToClose: "Days from entering Scoping (first call held) to Closed Won, for deals won in the last 6 months. Time in Target and New Lead is not counted. Deals that never went through Scoping are left out.",
   daysInStage: "Average time deals spent in each stage, for deals that left that stage in the last 6 months.",
   daysInCurrentStage:
     "Days since the deal entered its current stage. Turns amber past the stage limit (see Pipeline board).",

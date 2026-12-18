@@ -1,4 +1,6 @@
 import { ACTION_VIEWS, ActionBar, type ActionView } from "@/components/actions/action-bar";
+import { ActionDrawer } from "@/components/actions/action-drawer";
+import { isOverdue } from "@/lib/rules/actions";
 import { PipelineBoard } from "@/components/board/pipeline-board";
 import { RevenuePanel } from "@/components/metrics/revenue-panel";
 import { getCurrentMember } from "@/lib/auth";
@@ -29,11 +31,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       <div className="mx-auto w-full max-w-6xl space-y-8 p-6">
         <RevenuePanel data={data} split={split} />
       </div>
-      <div className="grid w-full gap-6 px-6 pb-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid w-full gap-6 px-6 pb-10 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0">
           <PipelineBoard board={board} />
         </div>
-        <aside className="order-first xl:order-last xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
+        <ActionDrawer count={actions.tasks.filter((t) => isOverdue(t, data.today) && (person === "all" || t.ownerSlug === person)).length}>
           <ActionBar
             data={actions}
             today={data.today}
@@ -42,7 +44,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
             view={view}
             keep={split ? { clients: "split" } : {}}
           />
-        </aside>
+        </ActionDrawer>
       </div>
     </main>
     </ReadOnly>

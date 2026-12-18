@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklist, isFigmaLink, scheduledTasks, stageAge, staleness, type CardTask, type StageRule } from "./board";
+import { checklist, isFigmaLink, missingWorkflowTasks, scheduledTasks, stageAge, staleness, type CardTask, type StageRule } from "./board";
 
 const today = new Date("2027-04-15T15:00:00Z");
 const ago = (days: number, hours = 0) => new Date(today.getTime() - (days * 24 + hours) * 3600_000);
@@ -88,5 +88,25 @@ describe("scheduled tasks", () => {
     const list = checklist([real, ...scheduledTasks(tpl, new Set(), entered, "Morgan", today)], today);
     expect(list).toMatchObject({ done: 1, total: 2, next: null });
     expect(list.items[1]).toMatchObject({ overdue: false, waitingOn: null });
+  });
+});
+
+describe("workflow tasks HubSpot never created", () => {
+  const templates = [
+    { id: 20, order: 1, title: "Confirm final terms", dueRule: "2 days", assignee: "meredith" },
+    { id: 21, order: 2, title: "Draft contract and SOW in PandaDoc", dueRule: "2 days", assignee: "deal_owner" },
+  ];
+  const today = new Date("2026-12-18T15:00:00Z");
+  it("lists the ones missing, with who owns them", () => {
+    const missing = missingWorkflowTasks(templates, new Set([20]), new Date("2026-12-01T00:00:00Z"), "Morgan", today);
+    expect(missing.map((t) => [t.title, t.ownerName, t.notCreated])).toEqual([["Draft contract and SOW in PandaDoc", "Morgan", true]]);
+  });
+  it("waits a couple of hours after the stage change for the workflow to run", () => {
+    expect(missingWorkflowTasks(templates, new Set(), new Date("2026-12-18T14:00:00Z"), "Morgan", today)).toEqual([]);
+  });
+  it("doesn't make them the next task or count them overdue", () => {
+    const missing = missingWorkflowTasks(templates, new Set(), new Date("2026-12-01T00:00:00Z"), "Morgan", today);
+    const list = checklist(missing, today);
+    expect([list.next, list.notCreated, list.total]).toEqual([null, 2, 2]);
   });
 });

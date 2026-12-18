@@ -5,6 +5,7 @@ import { LinkField } from "@/components/writes/link-field";
 import { LogContact } from "@/components/writes/log-contact";
 import { TaskCheckbox } from "@/components/writes/task-checkbox";
 import { ReadOnly } from "@/components/writes/read-only";
+import { RefreshFromHubSpot } from "@/components/deal/refresh-from-hubspot";
 import { getCurrentMember } from "@/lib/auth";
 import { getSettings } from "@/lib/data/dashboard";
 import { getDeal, type DealDetail, type DealTask } from "@/lib/data/deal";
@@ -25,9 +26,15 @@ const CONTRACT_STATUS: Record<string, string> = { draft: "Draft", sent: "Sent", 
 
 /** Everything about one deal. Opened by clicking a card's name. */
 export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
-  const [{ id }, member, settings] = await Promise.all([params, getCurrentMember(), getSettings()]);
+  const { id } = await params;
+  // The sign-in check, the settings and the deal are read at the same time.
+  const settingsPromise = getSettings();
+  const [member, settings, deal] = await Promise.all([
+    getCurrentMember(),
+    settingsPromise,
+    getDeal(decodeURIComponent(id), settingsPromise.then((s) => s.today)),
+  ]);
   const today = settings.today;
-  const deal = await getDeal(decodeURIComponent(id), today);
   if (!deal) notFound();
 
   // Opening in HubSpot needs the portal (account) number; sample deals aren't in HubSpot.
@@ -40,7 +47,10 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
       <SiteHeader member={member} usingSampleData={settings.usingSampleData} today={today} />
 
       <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
-        <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline">← Back to the dashboard</Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline">← Back to the dashboard</Link>
+          {!deal.id.startsWith("sample-") && <RefreshFromHubSpot dealId={deal.id} syncedAt={deal.syncedAt} />}
+        </div>
 
         <Header deal={deal} hubspotUrl={hubspotUrl} today={today} />
 
@@ -207,7 +217,14 @@ function Tasks({ deal, today }: { deal: DealDetail; today: Date }) {
         <>
           <p className="mb-2 text-xs text-zinc-500">{done} of {total} done</p>
           <ul className="divide-y divide-zinc-100">
-            {items.map((t) => t.scheduledFor ? (
+            {items.map((t) => t.notCreated ? (
+              <li key={t.id} className="py-2 pl-6 text-sm text-zinc-400">
+                <span className="block">{t.title}</span>
+                <span className="block text-xs">
+                  <span className="text-amber-700">Not created in HubSpot</span> · {t.ownerName}
+                </span>
+              </li>
+            ) : t.scheduledFor ? (
               <li key={t.id} className="py-2 pl-6 text-sm text-zinc-400">
                 <span className="block">{t.title}</span>
                 <span className="block text-xs">

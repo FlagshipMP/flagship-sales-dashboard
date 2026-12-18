@@ -55,6 +55,8 @@ export type CardTask = {
   completedAt: Date | null;
   /** Set for a task a workflow hasn't created yet: the date HubSpot will create it. */
   scheduledFor?: Date | null;
+  /** A workflow task HubSpot never created for this deal (it can't be ticked here). */
+  notCreated?: boolean;
 };
 
 export type ChecklistItem = CardTask & {
@@ -68,14 +70,15 @@ export function checklist(tasks: CardTask[], today: Date) {
   const sorted = [...tasks].sort((a, b) => a.order - b.order);
   const items: ChecklistItem[] = sorted.map((t, i) => ({
     ...t,
-    overdue: !t.scheduledFor && !t.done && t.dueAt !== null && t.dueAt < today,
-    waitingOn: !t.scheduledFor && !t.done && t.dueAt === null ? (sorted[i - 1]?.title ?? null) : null,
+    overdue: !t.scheduledFor && !t.notCreated && !t.done && t.dueAt !== null && t.dueAt < today,
+    waitingOn: !t.scheduledFor && !t.notCreated && !t.done && t.dueAt === null ? (sorted[i - 1]?.title ?? null) : null,
   }));
   return {
     items,
     done: items.filter((t) => t.done).length,
     total: items.length,
-    next: items.find((t) => !t.done && !t.scheduledFor) ?? null,
+    next: items.find((t) => !t.done && !t.scheduledFor && !t.notCreated) ?? null,
+    notCreated: items.filter((t) => t.notCreated).length,
   };
 }
 
@@ -109,6 +112,33 @@ export function scheduledTasks(
     .map(({ t, at }) => ({
       id: `scheduled-${t.id}`, title: t.title, order: t.order, dueRule: t.dueRule,
       ownerName, ownerActive: true, dueAt: null, done: false, completedAt: null, scheduledFor: at,
+    }));
+}
+
+export type WorkflowTemplate = { id: number; order: number; title: string; dueRule: string; assignee: string };
+
+/** Workflow tasks are created within minutes of a stage change; allow for that and the sync. */
+const WORKFLOW_GRACE_MS = 2 * 3_600_000;
+
+/**
+ * The stage's workflow tasks (those created right away, not after a delay) that
+ * HubSpot hasn't created for this deal, so the card still shows the whole stage.
+ * Usually the deal entered the stage before the workflow existed, or skipped it.
+ */
+export function missingWorkflowTasks(
+  templates: WorkflowTemplate[],
+  existingTemplateIds: Set<number>,
+  stageEnteredAt: Date | null,
+  dealOwnerName: string,
+  today: Date,
+): CardTask[] {
+  if (!stageEnteredAt || today.getTime() - stageEnteredAt.getTime() < WORKFLOW_GRACE_MS) return [];
+  const ownerFor = (a: string) => (a === "fady" ? "Fady" : a === "meredith" ? "Meredith" : dealOwnerName);
+  return templates
+    .filter((t) => !existingTemplateIds.has(t.id))
+    .map((t) => ({
+      id: `missing-${t.id}`, title: t.title, order: t.order, dueRule: t.dueRule,
+      ownerName: ownerFor(t.assignee), ownerActive: true, dueAt: null, done: false, completedAt: null, notCreated: true,
     }));
 }
 

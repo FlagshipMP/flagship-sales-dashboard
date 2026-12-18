@@ -33,7 +33,7 @@ export function RevenuePanel({ data, split }: { data: DashboardData; split: bool
   });
   const pipeline = openPipeline(deals, stages);
   const byStage = dealsByStage(deals, stages);
-  const speed = daysToClose(deals, today);
+  const speed = daysToClose(deals, visits, today);
   const stageDays = averageDaysInStage(visits, stages, today);
   const wins = winRate(deals, visits, stages, today);
   const ahead = pacing.ytd - pacing.goalToDate;

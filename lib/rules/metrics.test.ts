@@ -45,15 +45,26 @@ describe("open pipeline and deals per stage", () => {
 });
 
 describe("days to close", () => {
-  it("uses deals won in the last 6 months only", () => {
+  it("counts from first entering Scoping to Closed Won, for deals won in the last 6 months", () => {
     const deals = [
-      d("a", "closed_won", 1, "2027-01-01T00:00:00Z", "2027-01-11T00:00:00Z"), // 10 days
-      d("b", "closed_won", 1, "2027-01-01T00:00:00Z", "2027-01-31T00:00:00Z"), // 30 days
-      d("c", "closed_won", 1, "2027-02-01T00:00:00Z", "2027-02-21T00:00:00Z"), // 20 days
+      d("a", "closed_won", 1, "2026-12-01T00:00:00Z", "2027-01-11T00:00:00Z"), // created long before: Target/New Lead not counted
+      d("b", "closed_won", 1, "2027-01-01T00:00:00Z", "2027-01-31T00:00:00Z"),
+      d("c", "closed_won", 1, "2027-02-01T00:00:00Z", "2027-02-21T00:00:00Z"),
+      d("addon", "closed_won", 1, "2027-03-01T00:00:00Z", "2027-03-01T00:00:00Z"), // never in Scoping: left out
+      d("backfilled", "closed_won", 1, "2027-03-10T00:00:00Z", "2027-02-01T00:00:00Z"), // entered after it was won
       d("old", "closed_won", 1, "2026-01-01T00:00:00Z", "2026-09-01T00:00:00Z"), // too old
       d("lost", "closed_lost", 1, "2027-01-01T00:00:00Z", "2027-03-01T00:00:00Z"),
     ];
-    expect(daysToClose(deals, today)).toEqual({ median: 20, average: 20, count: 3 });
+    const visits = [
+      visit("a", "new_lead", "2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z"),
+      visit("a", "scoping", "2027-01-01T00:00:00Z", "2027-01-05T00:00:00Z"), // 10 days
+      visit("b", "scoping", "2027-01-01T00:00:00Z", "2027-01-10T00:00:00Z"), // 30 days
+      visit("b", "scoping", "2027-01-20T00:00:00Z", "2027-01-25T00:00:00Z"), // back in Scoping: first entry counts
+      visit("c", "scoping", "2027-02-01T00:00:00Z", "2027-02-02T00:00:00Z"), // 20 days
+      visit("backfilled", "scoping", "2027-03-10T00:00:00Z", "2027-03-10T00:00:00Z"),
+      visit("old", "scoping", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+    ];
+    expect(daysToClose(deals, visits, today)).toEqual({ median: 20, average: 20, count: 3 });
   });
 });
 

@@ -89,7 +89,12 @@ export function DealCard({ card }: { card: BoardCard }) {
             <span className="text-zinc-400 group-open:rotate-90" aria-hidden>›</span>
           </summary>
           <ol className="mt-1.5 space-y-1">
-            {tasks.items.map((t) => t.scheduledFor ? (
+            {tasks.items.map((t) => t.notCreated ? (
+              <li key={t.id} className="pl-5 text-zinc-400">
+                <span className="block">{t.title}</span>
+                <span className="block text-[11px] text-amber-700">Not created in HubSpot</span>
+              </li>
+            ) : t.scheduledFor ? (
               <li key={t.id} className="pl-5 text-zinc-400">
                 <span className="block">{t.title}</span>
                 <span className="block text-[11px]">Scheduled · HubSpot creates it {shortDate(t.scheduledFor)}</span>
