@@ -137,3 +137,23 @@ describe("Gaps", () => {
     ]);
   });
 });
+
+describe("to-do groups", () => {
+  it("sorts tasks into overdue, today, this week, later and no date", async () => {
+    const { todoGroups } = await import("./actions");
+    const now = new Date("2026-12-18T15:00:00-06:00"); // Fri 3pm Central
+    const task = (id: string, due: string | null) => ({
+      id, dealId: "d", dealName: id, title: id, ownerSlug: "morgan", ownerName: "Morgan",
+      dueAt: due ? new Date(due) : null, waitingOn: null,
+    });
+    const g = todoGroups([
+      task("late", "2026-12-18T09:00:00-06:00"),
+      task("tonight", "2026-12-18T23:00:00-06:00"),
+      task("monday", "2026-12-21T09:00:00-06:00"),
+      task("next-month", "2027-01-15T09:00:00-06:00"),
+      task("undated", null),
+    ], now);
+    expect([g.overdue, g.today, g.week, g.later, g.noDate].map((l) => l.map((t) => t.id)))
+      .toEqual([["late"], ["tonight"], ["monday"], ["next-month"], ["undated"]]);
+  });
+});

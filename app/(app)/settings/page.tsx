@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { addGoalYear, saveGoal, savePeople, saveStages, saveTasks } from "@/app/actions/settings";
-import { SiteHeader } from "@/components/layout/site-header";
 import { getCurrentMember } from "@/lib/auth";
-import { getSettings } from "@/lib/data/dashboard";
 import { money, percent } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { getSettingsHistory } from "@/lib/data/history";
@@ -29,7 +27,7 @@ type TaskRow = { id: number; stage: string; sort_order: number; title: string; a
 type PersonRow = { id: string; slug: string; name: string; title: string | null; email: string | null; can_sign_in: boolean; role: string };
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
-  const [member, settings, params] = await Promise.all([getCurrentMember(), getSettings(), searchParams]);
+  const [member, params] = await Promise.all([getCurrentMember(), searchParams]);
   if (member.role !== "admin") notFound();
 
   const supabase = await createClient();
@@ -48,8 +46,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const error = one(params.error);
 
   return (
-    <main className="flex flex-1 flex-col bg-zinc-50">
-      <SiteHeader member={member} usingSampleData={settings.usingSampleData} today={settings.today} />
       <div className="mx-auto w-full max-w-5xl space-y-8 p-6">
         <div>
           <h2 className="text-lg font-semibold text-zinc-900">Settings</h2>
@@ -269,7 +265,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </div>
         </Section>
       </div>
-    </main>
   );
 }
 

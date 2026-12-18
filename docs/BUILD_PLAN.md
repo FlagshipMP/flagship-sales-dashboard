@@ -85,6 +85,12 @@ Working calls made while building 2.6 and 3.2 (Meredith can change any):
 
 Still open (not blocking the build on sample data): questions 4–13 from the proposal (client-contact definition, Reactivated bucket, edits after a month locks, which close date, overshooting the goal, month-close timing, owner-less tasks in Gaps, task-completion webhooks, holidays, the auto-complete for "Add to HubSpot with lead source"). Defaults proposed in the chat are used until decided.
 
+### Redesign, group A: layout and day/night mode (Dec 18, 2026)
+- **Navigation bar on the left** on every signed-in page: Dashboard (`/`), Pipeline (`/pipeline`), Actions (`/actions`), and Settings for admins only. It is navy in both modes, like the reference screenshots. Signed-in pages live in `app/(app)/` and share one layout, so the bar stays put while the page changes.
+- **Dashboard** shows the numbers only. **Pipeline** is the board at full width. A deal page counts as part of Pipeline in the menu.
+- **Actions replaces the action bar and its slide-out drawer.** It opens on your own to-do list, grouped Overdue / Today / Next 7 days / Later / No due date yet, with tickable tasks. "Everyone" shows one list per person (PRD order). Stale deals and SOP gaps sit alongside. The old Overdue / Next up / By person / Gaps tabs are gone; the rules behind them stay in `lib/rules/actions.ts`.
+- **Day and night mode.** The switch is at the bottom of the navigation bar. Before someone picks, it follows the computer's setting; the choice is then kept in a cookie for a year. Night mode is deep navy: rather than rewriting every page, the grey scale is swapped for navy opposites in `globals.css`, so all pages switch at once. Chart colours get their own dark-mode check in group B.
+
 ## Status
 
 - **2.0 done (Dec 16, 2026):** live at https://flagship-sales-dashboard.vercel.app, Google sign-in working for Meredith. Supabase project `rwpkanfbyxtccncyqjit`, GitHub `FlagshipMP/flagship-sales-dashboard`, Vercel Pro auto-deploys from `main`.
@@ -108,6 +114,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **Group 3 metrics (Dec 18, 2026):** weighted pipeline, forecast by month and forecast pacing, new vs. returning tiles (toggle removed), annual goal on the pacing card, days in stage split. 94 automatic tests.
 - **Group 4 settings (Dec 18, 2026):** admin role (Meredith), `/settings` page, goals per year with optional hand-set monthly targets, year switch on the dashboard. 98 automatic tests.
 - **Group 5 audit trail (Dec 18, 2026):** `audit_log`, history on the deal and settings pages, "Last updated in dashboard by" written to HubSpot once Meredith creates the field, nightly month close. 100 automatic tests.
+- **Redesign group A (Dec 18, 2026):** left navigation, separate Dashboard / Pipeline / Actions pages, Actions as a to-do list per person, day and night mode. 101 automatic tests.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph

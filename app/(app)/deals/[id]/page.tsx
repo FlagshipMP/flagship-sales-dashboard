@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/layout/site-header";
 import { LinkField } from "@/components/writes/link-field";
 import { LogContact } from "@/components/writes/log-contact";
 import { TaskCheckbox } from "@/components/writes/task-checkbox";
-import { ReadOnly } from "@/components/writes/read-only";
 import { RefreshFromHubSpot } from "@/components/deal/refresh-from-hubspot";
 import { getCurrentMember } from "@/lib/auth";
 import { getSettings } from "@/lib/data/dashboard";
@@ -32,7 +30,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   // The sign-in check, the settings and the deal are read at the same time.
   const settingsPromise = getSettings();
   const dealId = decodeURIComponent(id);
-  const [member, settings, deal, history] = await Promise.all([
+  const [, settings, deal, history] = await Promise.all([
     getCurrentMember(),
     settingsPromise,
     getDeal(dealId, settingsPromise.then((s) => s.today)),
@@ -46,13 +44,10 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   const hubspotUrl = portal && !deal.id.startsWith("sample-") ? `https://app.hubspot.com/contacts/${portal}/record/0-3/${deal.id}` : null;
 
   return (
-    <ReadOnly value={member.role === "viewer"}>
-    <main className="flex flex-1 flex-col bg-zinc-50">
-      <SiteHeader member={member} usingSampleData={settings.usingSampleData} today={today} />
 
       <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline">← Back to the dashboard</Link>
+          <Link href="/pipeline" className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline">← Back to the pipeline</Link>
           {!deal.id.startsWith("sample-") && <RefreshFromHubSpot dealId={deal.id} syncedAt={deal.syncedAt} />}
         </div>
 
@@ -73,8 +68,6 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
           </div>
         </div>
       </div>
-    </main>
-    </ReadOnly>
   );
 }
 

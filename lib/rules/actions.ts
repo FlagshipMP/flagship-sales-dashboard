@@ -140,3 +140,21 @@ export function dealGaps(d: GapInput): string[] {
   for (const t of d.ownerlessTasks) gaps.push(`No active owner for “${t.title}” (${t.ownerName})`);
   return gaps;
 }
+
+/**
+ * A person's to-do list, by when it's due: overdue, today (until midnight
+ * Central), the next 7 days, later, and tasks with no due date yet.
+ */
+export function todoGroups<T extends ActionTask>(tasks: T[], today: Date) {
+  const { year, month, day } = centralParts(today);
+  const tomorrow = centralDay(year, month, day + 1);
+  const weekEnd = centralDay(year, month, day + 8);
+  const sorted = [...tasks].sort(byDue);
+  return {
+    overdue: sorted.filter((t) => t.dueAt !== null && t.dueAt < today),
+    today: sorted.filter((t) => t.dueAt !== null && t.dueAt >= today && t.dueAt < tomorrow),
+    week: sorted.filter((t) => t.dueAt !== null && t.dueAt >= tomorrow && t.dueAt < weekEnd),
+    later: sorted.filter((t) => t.dueAt !== null && t.dueAt >= weekEnd),
+    noDate: sorted.filter((t) => t.dueAt === null),
+  };
+}

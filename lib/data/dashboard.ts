@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { Deal, Stage, StageVisit } from "@/lib/rules/metrics";
 import type { ClientType, MonthLock } from "@/lib/rules/pacing";
@@ -73,9 +74,10 @@ export async function getDashboardData(requestedYear?: number): Promise<Dashboar
 }
 
 /** Just "today" and whether sample data is loaded, for pages that don't need the revenue numbers. */
-export async function getSettings() {
+export const getSettings = cache(async function getSettings() {
   const supabase = await createClient();
   const { data, error } = await supabase.from("app_settings").select("as_of, sample_data").maybeSingle();
   if (error) throw new Error(`Couldn't read the settings: ${error.message}`);
   return { today: data?.as_of ? new Date(data.as_of) : new Date(), usingSampleData: Boolean(data?.sample_data) };
-}
+});
+

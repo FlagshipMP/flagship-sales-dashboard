@@ -2,8 +2,7 @@
 export default function LoadingDeal() {
   const block = "animate-pulse rounded-lg border border-zinc-200 bg-white";
   return (
-    <main className="flex flex-1 flex-col bg-zinc-50" aria-busy="true" aria-label="Opening the deal">
-      <div className="h-14 border-b border-zinc-200 bg-white" />
+    <div aria-busy="true" aria-label="Opening the deal">
       <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
         <div className="h-3 w-40 rounded bg-zinc-200" />
         <div className={`${block} h-28`} />
@@ -18,6 +17,6 @@ export default function LoadingDeal() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
