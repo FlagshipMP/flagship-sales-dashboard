@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { days, money, monthLabelLong, percent } from "@/lib/format";
 import { DEFINITIONS } from "@/lib/rules/definitions";
@@ -13,7 +14,7 @@ import { MonthlyBars } from "./monthly-bars";
 // "$4.7M", "$4.2M": the goal as the PRD's definitions write it
 const millions = (n: number) => `$${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}M`;
 
-export function RevenuePanel({ data }: { data: DashboardData }) {
+export function RevenuePanel({ data, yearHref }: { data: DashboardData; yearHref: (year: number) => string }) {
   if (!data.goal) {
     return (
       <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -31,6 +32,7 @@ export function RevenuePanel({ data }: { data: DashboardData }) {
       .filter((d) => d.pipeline === "new_business" && d.stage === "closed_won" && d.closeDate)
       .map((d) => ({ amount: d.amount, closeDate: d.closeDate!, clientType: d.clientType })),
     locks: data.locks,
+    manualTargets: data.goal.manualTargets,
   });
   const pipeline = openPipeline(deals, stages);
   const weighted = weightedPipeline(deals, stages);
@@ -57,14 +59,26 @@ export function RevenuePanel({ data }: { data: DashboardData }) {
 
   return (
     <section aria-labelledby="revenue-heading" className="space-y-4">
-      <h2 id="revenue-heading" className="text-sm font-semibold text-zinc-900">Revenue and pacing</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="revenue-heading" className="text-sm font-semibold text-zinc-900">Revenue and pacing</h2>
+        {data.years.length > 1 && (
+          <nav aria-label="Year shown" className="flex rounded-md border border-zinc-200 bg-white p-0.5 text-xs">
+            {data.years.map((y) => (
+              <Link key={y} href={yearHref(y)} aria-current={y === year ? "page" : undefined}
+                className={`rounded px-2.5 py-1 tabular-nums ${y === year ? "bg-zinc-900 text-white" : "text-zinc-600 hover:text-zinc-900"}`}>
+                {y}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label={`Contracted revenue, ${year} to date`} definition={forYear(DEFINITIONS.revenueYtd)}>
           <Value big>{money(pacing.ytd)}</Value>
         </Tile>
 
-        <Tile label={`Pacing to the ${year} goal`} definition={forYear(DEFINITIONS.pacing)}>
+        <Tile label={`Pacing to the ${year} goal`} definition={forYear(data.goal.manualTargets ? DEFINITIONS.pacingManual : DEFINITIONS.pacing)}>
           <p className="text-xs font-medium text-zinc-900">Annual goal {money(pacing.goal)}</p>
           {notStarted ? (
             <Value>Starts January 1</Value>

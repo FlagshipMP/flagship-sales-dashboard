@@ -7,7 +7,9 @@ import { centralParts } from "@/lib/rules/time";
 export type DashboardData = {
   today: Date;
   usingSampleData: boolean;
-  goal: { year: number; amount: number } | null;
+  goal: { year: number; amount: number; manualTargets: number[] | null } | null;
+  /** Every year with a goal, for the year switch. */
+  years: number[];
   stages: Stage[];
   deals: (Deal & { clientType: ClientType })[];
   visits: StageVisit[];
@@ -17,11 +19,11 @@ export type DashboardData = {
 const date = (s: string | null) => (s ? new Date(s) : null);
 
 /** Everything the revenue and pacing panel needs, read as the signed-in user. */
-export async function getDashboardData(): Promise<DashboardData> {
+export async function getDashboardData(requestedYear?: number): Promise<DashboardData> {
   const supabase = await createClient();
   const [settings, goals, stages, deals, history, closes] = await Promise.all([
     supabase.from("app_settings").select("as_of, sample_data").maybeSingle(),
-    supabase.from("goals").select("year, amount"),
+    supabase.from("goals").select("year, amount, manual_targets, monthly_targets(month, amount)"),
     supabase.from("stages").select("key, label, sort_order, is_open, probability"),
     supabase.from("deals").select("hubspot_id, pipeline, stage, amount, client_type, created_at_hs, close_date, stage_entered_at"),
     supabase.from("deal_stage_history").select("deal_id, stage, entered_at, exited_at").limit(10000),
@@ -34,13 +36,22 @@ export async function getDashboardData(): Promise<DashboardData> {
   // The sample data pretends "today" is a fixed date; real data uses the real clock.
   const today = settings.data?.as_of ? new Date(settings.data.as_of) : new Date();
   const year = centralParts(today).year;
-  // This year's goal; before it's set (e.g. in December, ahead of the new year), next year's
-  const goalRow = goals.data!.find((g) => g.year === year) ?? goals.data!.find((g) => g.year === year + 1);
+  // The year asked for; otherwise this year's goal, or next year's if this year has none
+  const goalRow =
+    goals.data!.find((g) => g.year === requestedYear) ??
+    goals.data!.find((g) => g.year === year) ??
+    goals.data!.find((g) => g.year === year + 1);
+  const months = (goalRow?.monthly_targets ?? []) as { month: number; amount: number | string }[];
+  const manualTargets =
+    goalRow?.manual_targets && months.length === 12
+      ? [...months].sort((a, b) => a.month - b.month).map((m) => Number(m.amount))
+      : null;
 
   return {
     today,
     usingSampleData: Boolean(settings.data?.sample_data),
-    goal: goalRow ? { year: goalRow.year, amount: Number(goalRow.amount) } : null,
+    goal: goalRow ? { year: goalRow.year, amount: Number(goalRow.amount), manualTargets } : null,
+    years: goals.data!.map((g) => g.year).sort((a, b) => a - b),
     stages: stages.data!.map((s) => ({ key: s.key, label: s.label, sortOrder: s.sort_order, isOpen: s.is_open,
       probability: s.probability === null ? null : Number(s.probability),
     })),

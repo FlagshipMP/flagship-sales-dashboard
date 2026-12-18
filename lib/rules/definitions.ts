@@ -8,6 +8,8 @@ export const DEFINITIONS = {
   revenueYtd: "Sum of Amount on New Business deals Closed Won since Jan 1, 2027.",
   pacing:
     "Goal is $4.7M for 2027. Each open month's target = (goal minus revenue in closed months) divided by the months left, this month included.",
+  pacingManual:
+    "Goal is $4.7M for 2027. Each month's target is set by hand on the settings page.",
   forecastPacing:
     "Contracted revenue so far plus the weighted forecast for open deals estimated to close by Dec 31, 2027, vs. the $4.7M goal.",
   openPipeline:

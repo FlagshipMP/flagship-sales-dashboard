@@ -5,6 +5,7 @@
 // the months left, this month included:
 //   target = (goal − revenue in closed months) ÷ months left
 // If the goal is already met, open months show $0 (decision default).
+// A year can instead use hand-set monthly targets from the settings page.
 
 import { centralMidnight, centralParts, monthKey, monthLabel } from "./time";
 
@@ -56,7 +57,10 @@ export function buildPacing(input: {
   today: Date;
   wonDeals: WonDeal[];
   locks: MonthLock[];
+  /** Hand-set targets, Jan to Dec, from the settings page. Replaces the rolling split. */
+  manualTargets?: number[] | null;
 }): Pacing {
+  const manual = input.manualTargets && input.manualTargets.length === 12 ? input.manualTargets : null;
   const { goal, year, today } = input;
   const t = centralParts(today);
   // Index of the current month in the goal year: −1 before the year starts, 12 after it ends.
@@ -88,7 +92,7 @@ export function buildPacing(input: {
 
     if (status === "closed") {
       const lock = locks.get(key);
-      const target = lock ? lock.target : cents(Math.max(0, (goal - closedSum) / (12 - i)));
+      const target = lock ? lock.target : manual ? manual[i] : cents(Math.max(0, (goal - closedSum) / (12 - i)));
       const actual = lock ? lock.actual : cents(l.total);
       months.push({
         key, label: monthLabel(i + 1), status, target, actual,
@@ -98,7 +102,8 @@ export function buildPacing(input: {
       closedSum += actual;
       closedTargets += target;
     } else {
-      if (i === Math.max(currentIndex, 0)) openTarget = cents(Math.max(0, (goal - closedSum) / (12 - i)));
+      if (manual) openTarget = manual[i];
+      else if (i === Math.max(currentIndex, 0)) openTarget = cents(Math.max(0, (goal - closedSum) / (12 - i)));
       months.push({
         key, label: monthLabel(i + 1), status, target: openTarget, actual: cents(l.total),
         actualNew: cents(l.new), actualReturning: cents(l.returning), changedSinceClose: null,

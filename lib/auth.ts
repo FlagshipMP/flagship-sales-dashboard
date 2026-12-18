@@ -8,8 +8,8 @@ export type TeamMember = {
   name: string;
   title: string | null;
   email: string;
-  /** "viewer" = read only: no buttons, and the server refuses saves. */
-  role: "member" | "viewer";
+  /** "viewer" = read only: no buttons, and the server refuses saves. "admin" = member plus the settings page. */
+  role: "admin" | "member" | "viewer";
 };
 
 /**

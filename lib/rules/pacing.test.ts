@@ -113,3 +113,18 @@ describe("the sample data (today = Apr 15, 2027, 10:00 Central)", () => {
     expect(p.goalToDate).toBeCloseTo(expected, 1);
   });
 });
+
+describe("hand-set monthly targets", () => {
+  it("uses each month's own target instead of the rolling split", () => {
+    const manual = [100_000, 200_000, 300_000, 400_000, 400_000, 400_000, 400_000, 400_000, 400_000, 500_000, 500_000, 700_000];
+    const p = buildPacing({
+      goal: GOAL, year: 2027, today: at("2027-03-16T12:00:00-05:00"),
+      wonDeals: [won(50_000, "2027-01-20T12:00:00-06:00")], locks: [], manualTargets: manual,
+    });
+    expect(p.months.map((m) => m.target)).toEqual(manual);
+    expect(p.current).toMatchObject({ label: "Mar", target: 300_000 });
+    // Jan and Feb in full, plus about half of March
+    expect(p.goalToDate).toBeGreaterThan(300_000 + 140_000);
+    expect(p.goalToDate).toBeLessThan(300_000 + 160_000);
+  });
+});

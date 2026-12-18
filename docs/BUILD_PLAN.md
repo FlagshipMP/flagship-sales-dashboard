@@ -71,6 +71,10 @@ Working calls made while building 2.6 and 3.2 (Meredith can change any):
 - **Forecast close month (Dec 18 PRD):** the date a deal entered its current stage plus the average days from that stage to Closed Won (New Business deals won in the last 6 months, counted from each deal's last entry into the stage before it was won). HubSpot's close date wins if set. An estimate already past counts in the current month; one after December counts toward next year and is listed as "not counted". A stage with no recent wins borrows the next later stage's average.
 - **Forecast pacing:** contracted revenue so far plus the weighted forecast landing by Dec 31, vs. the year's goal. Shown beside contracted pacing; the monthly chart stacks the weighted forecast (orange) on contracted revenue (blue).
 - **Average days in stage:** Scoping, Proposal and Negotiation listed as sales speed; Target and New Lead listed underneath, apart, under "Before the first call".
+- **Admin role and settings page (Dec 18 PRD):** `team_members.role` can be admin, member or viewer. Meredith is the only admin: member rights plus `/settings` (others get "not found"). Saves are server actions that check the admin role through row-level security, then write with the secret key; settings stay in Supabase only, nothing goes to HubSpot. The page edits goals (per year, with optional hand-set monthly targets), stage limits, stale thresholds and who gets the stale flag, the stage task list (name, owner, due rule, creation delay, in workflow; new tasks go at the end of their stage; no deleting, untick "In workflow" instead), and who can sign in. An admin can't remove their own sign-in, admin access or email.
+- **Hand-set monthly targets:** `goals.manual_targets` plus `monthly_targets` (year, month). When on, every month uses its own target and nothing rolls; the definition under pacing says so. Hand-set values are kept while switched off. If they don't add up to the goal the page says by how much, but still saves.
+- **Year switch:** the dashboard shows one button per year that has a goal (`?year=2027`). Pacing, the monthly chart, forecast pacing and returning-client revenue follow the year shown; it opens on the current year. The action bar keeps the year when you change person or view.
+- **Task names on the settings page must match HubSpot:** renaming a task here doesn't change the HubSpot workflow, so the page says to change both.
 - **Scheduled dates** = the day the deal entered the stage + the workflow delay (3 days for every follow-up: both "Follow up if no reply" tasks and "Follow up on signature"; confirmed by Meredith Dec 17, and the PRD's "3 or 5 days" is now "3 days". Stored in `task_templates.created_after_days`). Service keys can't read workflows, so if a delay changes in HubSpot, change it there too. If HubSpot hasn't created the task a day after its date, the workflow skipped it and it's no longer shown.
 - **Cancelled meetings** are left out. Notes count as client contact only when logged with "Log contact".
 - **Saves on real deals go to HubSpot** (3.2). Sample deals still use the stand-in.
@@ -99,6 +103,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **Claude has direct Supabase access (Dec 18, 2026):** through Supabase's connector, approved by Meredith in the browser (no keys in chat). Claude runs SQL and migrations itself, still adding each migration as a numbered file, and tells Meredith before changing the live database.
 - **Group 2 bugs fixed (Dec 18, 2026):** days to close, missing tasks on cards, deal page speed, board width. 89 automatic tests.
 - **Group 3 metrics (Dec 18, 2026):** weighted pipeline, forecast by month and forecast pacing, new vs. returning tiles (toggle removed), annual goal on the pacing card, days in stage split. 94 automatic tests.
+- **Group 4 settings (Dec 18, 2026):** admin role (Meredith), `/settings` page, goals per year with optional hand-set monthly targets, year switch on the dashboard. 98 automatic tests.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph
@@ -176,7 +181,8 @@ Three kinds: **copies of HubSpot** (refreshed by sync, never edited by hand), **
 | Table | Holds |
 | --- | --- |
 | `team_members` | Meredith, Fady, Morgan (and later Patrick, Celeste, Tierra, Bek): name, email, role, HubSpot owner ID, allowed to sign in yes/no. This is also the sign-in allowlist. |
-| `goals` | 2027 → $4,700,000. |
+| `goals` | each year's goal (2026 → $4,200,000, 2027 → $4,700,000) and whether it uses hand-set monthly targets. |
+| `monthly_targets` | hand-set target per year and month, used when the year's goal has them switched on. |
 | `stages` | each New Business stage in order, its stage limit (New Lead 7, Scoping 5, Proposal 5, Negotiation 10, Target none), stale-after days, who gets the stale flag, and its win probability (copied from HubSpot nightly). |
 | `task_templates` | the 23 SOP tasks from the PRD: stage, order, title, role (Morgan → deal owner, Fady, Meredith), due rule. |
 | `month_closes` | one row per closed month: actual revenue locked in, and the target that month had. Written automatically at midnight Central when a month ends. |
