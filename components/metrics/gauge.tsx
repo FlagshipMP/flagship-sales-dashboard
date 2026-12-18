@@ -43,7 +43,7 @@ export function Gauge({
 
   return (
     <figure className="flex flex-col items-center">
-      <svg viewBox="0 0 200 112" className="w-full max-w-[15rem]" role="img"
+      <svg viewBox="0 -14 200 126" className="w-full max-w-[15rem]" role="img"
         aria-label={`${label}: ${value === null ? "no data yet" : format(value)}. Target ${format(low)} to ${format(high)}.`}>
         <path d={arc(0, 1)} fill="none" strokeWidth={STROKE} strokeLinecap="round" className="stroke-zinc-200" />
         <path d={arc(t(low), t(high))} fill="none" strokeWidth={STROKE} style={{ stroke: "var(--chart-1)" }} />

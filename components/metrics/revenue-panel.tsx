@@ -87,14 +87,14 @@ export function RevenuePanel({ data, yearHref }: { data: DashboardData; yearHref
         </Tile>
 
         <Tile label={`Pacing to the ${year} goal`} info={forYear(data.goal.manualTargets ? DEFINITIONS.pacingManual : DEFINITIONS.pacing)}>
-          <div className="grid grid-cols-3 gap-3">
+          <dl className="divide-y divide-zinc-100">
             <Stat value={moneyShort(pacing.goal)} label="Goal" />
             <Stat value={pacing.goalMet ? "Met" : moneyShort(pacing.stillNeeded)} label="Gap" />
             <Stat
               value={monthTarget ? moneyShort(monthTarget.target) : "–"}
               label={monthTarget ? `${monthLabelLong(monthTarget.label)} target` : "Month target"}
             />
-          </div>
+          </dl>
           {notStarted && <p className="mt-3 text-xs text-zinc-500">Starts January 1</p>}
         </Tile>
 
@@ -222,9 +222,9 @@ function Big({ n, small }: { n: number; small?: boolean }) {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="min-w-0">
-      <p className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-900">{value}</p>
-      <p className="truncate text-xs text-zinc-500">{label}</p>
+    <div className="flex items-baseline justify-between gap-3 py-2 first:pt-0">
+      <dt className="text-sm text-zinc-500">{label}</dt>
+      <dd className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-900">{value}</dd>
     </div>
   );
 }
