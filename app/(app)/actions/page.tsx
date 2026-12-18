@@ -26,7 +26,7 @@ export default async function ActionsPage({ searchParams }: PageProps<"/actions"
                   key={p.slug}
                   href={`/actions?person=${p.slug}`}
                   aria-current={p.slug === person ? "page" : undefined}
-                  className={`rounded-md px-3 py-1 ${p.slug === person ? "bg-zinc-900 font-medium text-white" : "text-zinc-600 hover:text-zinc-900"}`}
+                  className={`rounded-md px-3 py-1 ${p.slug === person ? "bg-brand font-medium text-ink" : "text-zinc-600 hover:text-zinc-900"}`}
                 >
                   {p.name}
                   {p.slug === member.slug && " (you)"}

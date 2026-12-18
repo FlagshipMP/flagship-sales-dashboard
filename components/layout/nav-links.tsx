@@ -27,7 +27,7 @@ export function NavLinks({ admin }: { admin: boolean }) {
             title={n.label}
             aria-current={on ? "page" : undefined}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
-              on ? "bg-[#ffffff1a] font-medium text-[#fff] shadow-[inset_3px_0_0_#22d3ee]" : "text-[#e0e3ffb3] hover:bg-[#ffffff0f] hover:text-[#fff]"
+              on ? "bg-[#ffffff1a] font-medium text-[#fff] shadow-[inset_3px_0_0_#dffe40]" : "text-[#f5f5f5b3] hover:bg-[#ffffff0f] hover:text-[#fff]"
             }`}
           >
             <span aria-hidden className="flex w-5 justify-center">{n.icon}</span>

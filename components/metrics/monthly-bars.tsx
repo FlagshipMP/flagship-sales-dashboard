@@ -3,9 +3,10 @@ import type { PacingMonth } from "@/lib/rules/pacing";
 
 // Colors: categorical slots 1 and 2 of the validated chart palette. Text never
 // uses them; the table view below the chart carries every number.
-const CONTRACTED_COLOR = "#257de0";
-const FORECAST_COLOR = "#f47230";
-const TARGET_COLOR = "#71717a";
+// Brand chart colours, set per day/night mode in globals.css.
+const CONTRACTED_COLOR = "var(--chart-1)";
+const FORECAST_COLOR = "var(--chart-2)";
+const TARGET_COLOR = "var(--chart-target)";
 
 const W = 720;
 const H = 240;
@@ -44,7 +45,7 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
         <Key color={FORECAST_COLOR} label="Weighted forecast" />
         <span className="flex items-center gap-1.5">
           <svg width="18" height="4" aria-hidden>
-            <line x1="0" y1="2" x2="18" y2="2" stroke={TARGET_COLOR} strokeWidth="1.5" strokeDasharray="6 4" />
+            <line x1="0" y1="2" x2="18" y2="2" style={{ stroke: TARGET_COLOR }} strokeWidth="1.5" strokeDasharray="6 4" />
           </svg>
           Monthly target
         </span>
@@ -54,7 +55,7 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
         aria-label={`Contracted revenue and weighted forecast by month for ${year}, against each month's target. The table below lists every number.`}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#a1a1aa" : "#e4e4e7"} strokeWidth="1" />
+            <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} style={{ stroke: t === 0 ? "var(--chart-baseline)" : "var(--chart-grid)" }} strokeWidth="1" />
             <text x={M.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-zinc-500 text-[11px] tabular-nums">
               {moneyShort(t)}
             </text>
@@ -83,10 +84,10 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
                 const y0 = y(base + s.value);
                 const h = y(base) - y0 - (j > 0 ? GAP : 0);
                 base += s.value;
-                return <path key={j} d={barPath(x, y0, BAR_W, h, j === drawn.length - 1)} fill={s.color} />;
+                return <path key={j} d={barPath(x, y0, BAR_W, h, j === drawn.length - 1)} style={{ fill: s.color }} />;
               })}
               <line x1={bandX + 6} x2={bandX + BAND - 6} y1={y(m.target)} y2={y(m.target)}
-                stroke={TARGET_COLOR} strokeWidth="1.5" strokeDasharray="6 4" />
+                style={{ stroke: TARGET_COLOR }} strokeWidth="1.5" strokeDasharray="6 4" />
               {m.status === "current" && (
                 <text x={bandX + BAND / 2} y={y(m.actual + fc(m)) - 6} textAnchor="middle"
                   className="fill-zinc-900 text-[11px] font-medium tabular-nums">

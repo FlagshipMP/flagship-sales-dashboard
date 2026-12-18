@@ -14,7 +14,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-indigo-100/70 hover:bg-[#ffffff0f] hover:text-[#fff]"
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#f5f5f5b3] hover:bg-[#ffffff0f] hover:text-[#fff]"
     >
       <span aria-hidden className="w-5 text-center dark:hidden">
         <MoonIcon />

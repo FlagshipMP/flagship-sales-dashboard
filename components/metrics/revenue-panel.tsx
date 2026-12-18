@@ -65,7 +65,7 @@ export function RevenuePanel({ data, yearHref }: { data: DashboardData; yearHref
           <nav aria-label="Year shown" className="flex rounded-md border border-zinc-200 bg-white p-0.5 text-xs">
             {data.years.map((y) => (
               <Link key={y} href={yearHref(y)} aria-current={y === year ? "page" : undefined}
-                className={`rounded px-2.5 py-1 tabular-nums ${y === year ? "bg-zinc-900 text-white" : "text-zinc-600 hover:text-zinc-900"}`}>
+                className={`rounded px-2.5 py-1 tabular-nums ${y === year ? "bg-brand font-medium text-ink" : "text-zinc-600 hover:text-zinc-900"}`}>
                 {y}
               </Link>
             ))}

@@ -3,63 +3,103 @@
 /* Dark mode follows the "dark" class on <html> (set from each person's choice). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Flagship brand (from the company deck): near-black, greys, white, and a
+ * bright lime accent. The lime is for highlights (the menu, the logo), not
+ * for text on white, where it can't be read.
+ */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-brand: #dffe40;
+  --color-ink: #212021;
 }
 
 /*
- * Light mode: a soft grey-lavender page with white cards.
- * The page background is zinc-50, so it carries the tint.
+ * Day mode: the deck's off-white page with white cards, and neutral greys
+ * (the brand has no blue or purple tint) in place of Tailwind's cool "zinc".
  */
 :root {
-  --color-zinc-50: #f3f4f9;
   color-scheme: light;
+  --color-zinc-50: #f5f5f5;
+  --color-zinc-100: #eeeeee;
+  --color-zinc-200: #e2e2e2;
+  --color-zinc-300: #cfcfcf;
+  --color-zinc-400: #9b9b9b;
+  --color-zinc-500: #6e6e6e;
+  --color-zinc-600: #545454;
+  --color-zinc-700: #3c3c3c;
+  --color-zinc-800: #2b2b2b;
+  --color-zinc-900: #212021;
+  --color-zinc-950: #141414;
+
+  /*
+   * Chart colours, in a fixed order. Checked for contrast and colour
+   * blindness against white (dataviz validator, Dec 18 2026):
+   * 1 lime (brand, darkened so it reads on white), 2 violet (lime's
+   * complement), 3 teal, 4 coral. Revenue charts use 1 and 2.
+   */
+  --chart-1: #6f8a0a;
+  --chart-2: #6b4cf6;
+  --chart-3: #00968c;
+  --chart-4: #e2552d;
+  --chart-target: #212021;
+  --chart-grid: #e2e2e2;
+  --chart-baseline: #9b9b9b;
 }
 
 /*
- * Dark mode: deep navy. Every grey step is swapped for its navy opposite
- * (light ↔ dark), so existing pages switch without being rewritten: text that
- * was near-black becomes near-white, white cards become navy panels, and the
- * dark buttons become light ones. The status tints get dark versions too.
+ * Night mode: the deck's near-black. Every grey step is swapped for its
+ * opposite (light ↔ dark), so existing pages switch without being rewritten:
+ * near-black text becomes near-white, white cards become charcoal panels,
+ * and black buttons become white ones. Status tints get dark versions too.
  */
 .dark {
   color-scheme: dark;
-  --color-white: #1b1e42;
-  --color-zinc-50: #121432;
-  --color-zinc-100: #23274f;
-  --color-zinc-200: #2e335f;
-  --color-zinc-300: #3b4174;
-  --color-zinc-400: #6f75a3;
-  --color-zinc-500: #9398bf;
-  --color-zinc-600: #aeb2d3;
-  --color-zinc-700: #c8cbe4;
-  --color-zinc-800: #dddff0;
-  --color-zinc-900: #f0f1fa;
+  --color-white: #242424;
+  --color-zinc-50: #1a1a1a;
+  --color-zinc-100: #2c2c2c;
+  --color-zinc-200: #363636;
+  --color-zinc-300: #454545;
+  --color-zinc-400: #7a7a7a;
+  --color-zinc-500: #9a9a9a;
+  --color-zinc-600: #b4b4b4;
+  --color-zinc-700: #cdcdcd;
+  --color-zinc-800: #e2e2e2;
+  --color-zinc-900: #f5f5f5;
   --color-zinc-950: #ffffff;
 
-  --color-red-50: #3a1830;
-  --color-red-100: #4a1d38;
-  --color-red-200: #6b2a45;
-  --color-red-700: #ff8a9a;
-  --color-red-800: #ffa3b0;
+  --color-red-50: #3a2020;
+  --color-red-100: #4a2424;
+  --color-red-200: #6b2f2f;
+  --color-red-700: #ff8f8f;
+  --color-red-800: #ffa8a8;
 
-  --color-amber-50: #3a2e14;
-  --color-amber-100: #4a3a18;
-  --color-amber-200: #6b5420;
-  --color-amber-300: #8a6c28;
+  --color-amber-50: #362d14;
+  --color-amber-100: #463a18;
+  --color-amber-200: #66531f;
+  --color-amber-300: #856c28;
   --color-amber-700: #f5c25a;
   --color-amber-800: #f7cd73;
   --color-amber-900: #fad98f;
 
-  --color-emerald-50: #10352c;
-  --color-emerald-200: #1d5a48;
-  --color-emerald-300: #24705a;
-  --color-emerald-700: #5fe0b0;
-  --color-emerald-800: #7de8c0;
+  --color-emerald-50: #15312a;
+  --color-emerald-200: #1f5546;
+  --color-emerald-300: #276a57;
+  --color-emerald-700: #6fe0b6;
+  --color-emerald-800: #8ae8c4;
 
-  --color-blue-50: #16285a;
-  --color-blue-700: #8fb6ff;
+  --color-blue-50: #1d2a45;
+  --color-blue-700: #9cbcff;
+
+  /* Same four colours, re-stepped for the charcoal cards (validated with --mode dark). */
+  --chart-1: #93a81e;
+  --chart-2: #9b85f5;
+  --chart-3: #2fb3ad;
+  --chart-4: #e9785a;
+  --chart-target: #f5f5f5;
+  --chart-grid: #363636;
+  --chart-baseline: #7a7a7a;
 }
 
 body {

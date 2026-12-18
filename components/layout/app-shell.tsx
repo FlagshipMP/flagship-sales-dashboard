@@ -6,7 +6,7 @@ import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 // Every signed-in page: the navigation bar on the left, the page on the right.
-// The bar is navy in both day and night mode, so its colours are fixed values
+// The bar is brand black in both day and night mode, so its colours are fixed values
 // (not the greys that switch with the mode).
 
 export function AppShell({
@@ -19,12 +19,12 @@ export function AppShell({
 }) {
   return (
     <div className="flex min-h-screen flex-1">
-      <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col bg-[#0e1030] px-2 py-4 text-[#e0e3ff] lg:w-56 lg:px-3">
+      <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col bg-[#141414] px-2 py-4 text-[#f5f5f5] lg:w-56 lg:px-3">
         <Link href="/" className="mb-6 flex items-center gap-2.5 px-2">
-          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#22d3ee] text-sm font-bold text-[#0e1030]">F</span>
+          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#dffe40] text-sm font-bold text-[#141414]">F</span>
           <span className="hidden text-sm leading-tight font-semibold text-[#fff] lg:block">
             Flagship
-            <span className="block text-xs font-normal text-[#9aa0d6]">Sales dashboard</span>
+            <span className="block text-xs font-normal text-[#9b9b9b]">Sales dashboard</span>
           </span>
         </Link>
 
@@ -34,12 +34,12 @@ export function AppShell({
           <ThemeToggle />
           <div className="hidden px-3 pt-2 lg:block">
             <p className="truncate text-sm font-medium text-[#fff]">{member.name}</p>
-            <p className="truncate text-xs text-[#9aa0d6]">
+            <p className="truncate text-xs text-[#9b9b9b]">
               {member.role === "viewer" ? "View only" : member.title ?? ""}
             </p>
           </div>
           <form action="/auth/signout" method="post">
-            <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#e0e3ffb3] hover:bg-[#ffffff0f] hover:text-[#fff]" title="Sign out">
+            <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#f5f5f5b3] hover:bg-[#ffffff0f] hover:text-[#fff]" title="Sign out">
               <span aria-hidden className="flex w-5 justify-center"><SignOutIcon /></span>
               <span className="hidden lg:inline">Sign out</span>
             </button>
