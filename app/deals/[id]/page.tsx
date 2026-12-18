@@ -9,6 +9,8 @@ import { RefreshFromHubSpot } from "@/components/deal/refresh-from-hubspot";
 import { getCurrentMember } from "@/lib/auth";
 import { getSettings } from "@/lib/data/dashboard";
 import { getDeal, type DealDetail, type DealTask } from "@/lib/data/deal";
+import { getDealHistory } from "@/lib/data/history";
+import { ChangeList } from "@/components/history/change-list";
 import { money, shortDate, shortDateTime } from "@/lib/format";
 import type { ChecklistItem } from "@/lib/rules/board";
 import { centralDateString } from "@/lib/writes/validate";
@@ -29,10 +31,12 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   const { id } = await params;
   // The sign-in check, the settings and the deal are read at the same time.
   const settingsPromise = getSettings();
-  const [member, settings, deal] = await Promise.all([
+  const dealId = decodeURIComponent(id);
+  const [member, settings, deal, history] = await Promise.all([
     getCurrentMember(),
     settingsPromise,
-    getDeal(decodeURIComponent(id), settingsPromise.then((s) => s.today)),
+    getDeal(dealId, settingsPromise.then((s) => s.today)),
+    getDealHistory(dealId),
   ]);
   const today = settings.today;
   if (!deal) notFound();
@@ -63,6 +67,9 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
           <div className="space-y-6">
             <Documents deal={deal} />
             <Contacts deal={deal} />
+            <Panel title="Changes made in the dashboard">
+              <ChangeList changes={history} empty="Nothing changed from the dashboard yet." />
+            </Panel>
           </div>
         </div>
       </div>

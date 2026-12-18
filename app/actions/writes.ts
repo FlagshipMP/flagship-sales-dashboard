@@ -10,7 +10,8 @@ import { getSettings } from "@/lib/data/dashboard";
 import { hubspotWriter, type LinkField } from "@/lib/hubspot/writer";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { checkLink, checkNote, contactMoment } from "@/lib/writes/validate";
+import { centralDateString, checkLink, checkNote, contactMoment } from "@/lib/writes/validate";
+import { stampText } from "@/lib/writes/audit";
 
 export type WriteResult = { ok: true; warning?: string } | { ok: false; error: string };
 
@@ -41,6 +42,9 @@ async function signedInMember() {
 }
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
+type Audit = { actorName: string; field: string; oldValue: string | null; newValue: string | null };
+
+const LINK_LABELS: Record<LinkField, string> = { deck: "Deck link", prepDoc: "Prep doc link", contract: "Contract link", preRead: "Pre-read link" };
 
 /** Records the request, sends it to HubSpot, then runs the copy update. */
 async function send(
@@ -48,6 +52,7 @@ async function send(
   request: { kind: string; deal_id: string; task_id?: string; payload: Record<string, unknown>; requested_by: string },
   toHubSpot: () => Promise<string | void>,
   updateCopy: (hubspotId: string | void) => Promise<{ error: { message: string } | null }>,
+  audit: Audit,
 ): Promise<WriteResult> {
   const { data: row, error: logError } = await admin.from("pending_writes").insert(request).select("id").single();
   if (logError) return { ok: false, error: `Couldn't start the save: ${logError.message}. Nothing was changed.` };
@@ -66,6 +71,21 @@ async function send(
     .from("pending_writes")
     .update({ status: "confirmed", hubspot_id: hubspotId || null, error: copyError?.message ?? null, finished_at: new Date().toISOString() })
     .eq("id", row.id);
+
+  // The audit trail, then "Last updated in dashboard by" on the deal in HubSpot.
+  // Neither undoes the save if it fails: the change is already in HubSpot.
+  const { error: auditError } = await admin.from("audit_log").insert({
+    actor_email: request.requested_by, actor_name: audit.actorName, area: "deal", deal_id: request.deal_id,
+    field: audit.field, old_value: audit.oldValue, new_value: audit.newValue, write_id: row.id,
+  });
+  if (auditError) console.error("Couldn't write the audit log:", auditError.message);
+  try {
+    await hubspotWriter().stampDeal(request.deal_id, stampText(audit, new Date()));
+  } catch (e) {
+    // Until the HubSpot field exists this fails; the save itself still counts
+    console.error("Couldn't set Last updated in dashboard by:", e instanceof Error ? e.message : e);
+  }
+
   refresh();
   return copyError ? { ok: true, warning: MIRROR_LAG } : { ok: true };
 }
@@ -78,7 +98,7 @@ export async function setTaskDone(dealId: string, taskId: string, done: boolean)
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: NOT_SET_UP };
 
-  const { data: task } = await admin.from("tasks").select("hubspot_id, deal_id").eq("hubspot_id", taskId).maybeSingle();
+  const { data: task } = await admin.from("tasks").select("hubspot_id, deal_id, title, status").eq("hubspot_id", taskId).maybeSingle();
   if (!task || task.deal_id !== dealId) return { ok: false, error: "That task isn't on this deal any more. Refresh the page." };
 
   const { today } = await getSettings();
@@ -95,6 +115,10 @@ export async function setTaskDone(dealId: string, taskId: string, done: boolean)
             : { status: "open", completed_at: null, completed_by_hubspot_id: null },
         )
         .eq("hubspot_id", taskId),
+    {
+      actorName: member.name, field: `Task: ${task.title}`,
+      oldValue: task.status === "done" ? "Done" : "Open", newValue: done ? "Done" : "Open",
+    },
   );
 }
 
@@ -109,14 +133,20 @@ export async function saveDealLink(dealId: string, field: LinkField, raw: string
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: NOT_SET_UP };
 
-  const { data: deal } = await admin.from("deals").select("hubspot_id").eq("hubspot_id", dealId).maybeSingle();
+  const { data: deal } = await admin
+    .from("deals")
+    .select("hubspot_id, proposal_deck_url, proposal_content_doc_url, contract_url, pre_read_url")
+    .eq("hubspot_id", dealId)
+    .maybeSingle();
   if (!deal) return { ok: false, error: "That deal no longer exists. Refresh the page." };
+  const oldLink = (deal as Record<string, string | null>)[LINK_COLUMNS[field]] ?? null;
 
   return send(
     admin,
     { kind: "set_link", deal_id: dealId, payload: { field, url: link.url }, requested_by: member.email },
     () => hubspotWriter().setDealLink(dealId, field, link.url),
     async () => admin.from("deals").update({ [LINK_COLUMNS[field]]: link.url }).eq("hubspot_id", dealId),
+    { actorName: member.name, field: LINK_LABELS[field], oldValue: oldLink, newValue: link.url },
   );
 }
 
@@ -152,6 +182,11 @@ export async function logContact(dealId: string, date: string, rawNote: string):
       const last = deal.last_client_contact_at ? new Date(deal.last_client_contact_at) : null;
       if (last && last >= when.at) return { error: null };
       return admin.from("deals").update({ last_client_contact_at: when.at.toISOString() }).eq("hubspot_id", dealId);
+    },
+    {
+      actorName: member.name, field: "Client contact logged",
+      oldValue: deal.last_client_contact_at ? `Last heard from ${centralDateString(new Date(deal.last_client_contact_at))}` : null,
+      newValue: `${date}: ${note.note}`,
     },
   );
 }

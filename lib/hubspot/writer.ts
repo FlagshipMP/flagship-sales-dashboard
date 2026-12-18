@@ -1,8 +1,8 @@
 import "server-only";
 import { hubspot, hubspotConfigured } from "./client";
-import { LINK_PROPERTIES } from "./map";
+import { DASHBOARD_STAMP_PROPERTY, LINK_PROPERTIES } from "./map";
 
-// The three changes the dashboard makes in HubSpot. Every save goes to HubSpot
+// The changes the dashboard makes in HubSpot. Every save goes to HubSpot
 // first; the dashboard's own copy is only updated once HubSpot says yes.
 
 export type LinkField = "deck" | "prepDoc" | "contract" | "preRead";
@@ -14,6 +14,8 @@ export interface HubSpotWriter {
   setDealLink(dealId: string, field: LinkField, url: string | null): Promise<void>;
   /** Add a note to the deal. Returns the new note's ID. */
   createDealNote(dealId: string, at: Date, body: string): Promise<string>;
+  /** Set the deal's "Last updated in dashboard by" field. */
+  stampDeal(dealId: string, text: string): Promise<void>;
 }
 
 /** Text that makes the stand-in pretend HubSpot refused, so the error message can be tried out. */
@@ -37,6 +39,7 @@ export const standInWriter: HubSpotWriter = {
     if (body.includes(STAND_IN_FAILURE)) throw new Error("HubSpot (stand-in) refused the note. This is the pretend failure.");
     return `sample-note-${crypto.randomUUID()}`;
   },
+  async stampDeal() {},
 };
 
 const pause = () => new Promise((r) => setTimeout(r, 500));
@@ -66,6 +69,12 @@ export const apiWriter: HubSpotWriter = {
     });
     return String(note.id);
   },
+  async stampDeal(dealId, text) {
+    await hubspot(`/crm/v3/objects/deals/${encodeURIComponent(dealId)}`, {
+      method: "PATCH",
+      body: { properties: { [DASHBOARD_STAMP_PROPERTY]: text } },
+    });
+  },
 };
 
 const isSample = (id: string) => id.startsWith("sample-");
@@ -81,5 +90,6 @@ export function hubspotWriter(): HubSpotWriter {
     setTaskDone: (taskId, done) => (isSample(taskId) ? standInWriter : real()).setTaskDone(taskId, done),
     setDealLink: (dealId, field, url) => (isSample(dealId) ? standInWriter : real()).setDealLink(dealId, field, url),
     createDealNote: (dealId, at, body) => (isSample(dealId) ? standInWriter : real()).createDealNote(dealId, at, body),
+    stampDeal: (dealId, text) => (isSample(dealId) ? standInWriter : real()).stampDeal(dealId, text),
   };
 }

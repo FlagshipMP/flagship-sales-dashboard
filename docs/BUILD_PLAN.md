@@ -75,6 +75,9 @@ Working calls made while building 2.6 and 3.2 (Meredith can change any):
 - **Hand-set monthly targets:** `goals.manual_targets` plus `monthly_targets` (year, month). When on, every month uses its own target and nothing rolls; the definition under pacing says so. Hand-set values are kept while switched off. If they don't add up to the goal the page says by how much, but still saves.
 - **Year switch:** the dashboard shows one button per year that has a goal (`?year=2027`). Pacing, the monthly chart, forecast pacing and returning-client revenue follow the year shown; it opens on the current year. The action bar keeps the year when you change person or view.
 - **Task names on the settings page must match HubSpot:** renaming a task here doesn't change the HubSpot workflow, so the page says to change both.
+- **Audit trail (Dec 18 PRD):** `audit_log` gets one row per change saved from the dashboard: who (email and name), deal, field, old value, new value, time. Deal changes are logged only once HubSpot confirms them (failed saves stay in `pending_writes`); settings changes are logged field by field, only what changed. The settings page checks everything typed before saving any of it. The deal page shows "Changes made in the dashboard"; the settings page shows the last 50 settings changes.
+- **"Last updated in dashboard by" in HubSpot:** a deal text field (`last_updated_in_dashboard_by`) set after every dashboard save, e.g. "Morgan, Fri, Dec 18, 11:20am: Task: Approve deck → Done". Chosen over a note per change so the deal's notes stay readable; HubSpot's property history keeps every past value. It's a second request after the save itself, so if it fails (as it will until the field exists), the save still counts.
+- **Month close:** the nightly sync (2am Central) locks every month that has closed and isn't locked yet: its actual revenue and the target it had. The first run locks Jan–Nov 2026 at today's numbers, which Meredith checked against HubSpot on Dec 17.
 - **Scheduled dates** = the day the deal entered the stage + the workflow delay (3 days for every follow-up: both "Follow up if no reply" tasks and "Follow up on signature"; confirmed by Meredith Dec 17, and the PRD's "3 or 5 days" is now "3 days". Stored in `task_templates.created_after_days`). Service keys can't read workflows, so if a delay changes in HubSpot, change it there too. If HubSpot hasn't created the task a day after its date, the workflow skipped it and it's no longer shown.
 - **Cancelled meetings** are left out. Notes count as client contact only when logged with "Log contact".
 - **Saves on real deals go to HubSpot** (3.2). Sample deals still use the stand-in.
@@ -104,6 +107,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **Group 2 bugs fixed (Dec 18, 2026):** days to close, missing tasks on cards, deal page speed, board width. 89 automatic tests.
 - **Group 3 metrics (Dec 18, 2026):** weighted pipeline, forecast by month and forecast pacing, new vs. returning tiles (toggle removed), annual goal on the pacing card, days in stage split. 94 automatic tests.
 - **Group 4 settings (Dec 18, 2026):** admin role (Meredith), `/settings` page, goals per year with optional hand-set monthly targets, year switch on the dashboard. 98 automatic tests.
+- **Group 5 audit trail (Dec 18, 2026):** `audit_log`, history on the deal and settings pages, "Last updated in dashboard by" written to HubSpot once Meredith creates the field, nightly month close. 100 automatic tests.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph
@@ -185,7 +189,8 @@ Three kinds: **copies of HubSpot** (refreshed by sync, never edited by hand), **
 | `monthly_targets` | hand-set target per year and month, used when the year's goal has them switched on. |
 | `stages` | each New Business stage in order, its stage limit (New Lead 7, Scoping 5, Proposal 5, Negotiation 10, Target none), stale-after days, who gets the stale flag, and its win probability (copied from HubSpot nightly). |
 | `task_templates` | the 23 SOP tasks from the PRD: stage, order, title, role (Morgan → deal owner, Fady, Meredith), due rule. |
-| `month_closes` | one row per closed month: actual revenue locked in, and the target that month had. Written automatically at midnight Central when a month ends. |
+| `month_closes` | one row per closed month: actual revenue locked in, and the target that month had. Written by the nightly sync (2am Central) after the month ends. |
+| `audit_log` | every change saved from the dashboard: who, deal, field, old and new value, when. |
 
 ### Housekeeping
 
@@ -227,3 +232,4 @@ Each milestone ends with something you can open in a browser and check. ✅ = ca
 1. **Before 2.0:** confirm the Vercel plan (see question 1 in the chat), and give me the name you want for the GitHub repository.
 2. **During 2.0:** create a Google sign-in key in Google Cloud Console. I'll give click-by-click steps.
 3. **Before 2.6:** Rollout step 1 (HubSpot cleanup) and creating the private app together.
+4. **For the audit trail:** create the HubSpot deal property "Last updated in dashboard by" (single-line text, internal name `last_updated_in_dashboard_by`).

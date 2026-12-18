@@ -14,6 +14,12 @@ export const DEAL_PROPERTIES = [
   "proposal_deck_link", "proposal_content_doc", "contract_link", "preread_link", "hs_lastmodifieddate",
 ];
 
+/**
+ * Deal property naming who last changed the deal from the dashboard. Created
+ * by hand in HubSpot (single-line text); until it exists, the stamp is skipped.
+ */
+export const DASHBOARD_STAMP_PROPERTY = "last_updated_in_dashboard_by";
+
 /** HubSpot property for each link the dashboard can edit. */
 export const LINK_PROPERTIES = {
   deck: "proposal_deck_link",

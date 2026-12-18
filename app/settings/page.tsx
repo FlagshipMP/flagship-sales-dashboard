@@ -6,6 +6,8 @@ import { getCurrentMember } from "@/lib/auth";
 import { getSettings } from "@/lib/data/dashboard";
 import { money, percent } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { getSettingsHistory } from "@/lib/data/history";
+import { ChangeList } from "@/components/history/change-list";
 
 // The admin settings page (Meredith only): the values the dashboard calculates from.
 
@@ -31,11 +33,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   if (member.role !== "admin") notFound();
 
   const supabase = await createClient();
-  const [goals, stages, tasks, people] = await Promise.all([
+  const [goals, stages, tasks, people, history] = await Promise.all([
     supabase.from("goals").select("year, amount, manual_targets, monthly_targets(month, amount)").order("year"),
     supabase.from("stages").select("key, label, sort_order, stage_limit_days, stale_after_days, stale_flag_assignee, probability").eq("is_open", true).order("sort_order"),
     supabase.from("task_templates").select("id, stage, sort_order, title, assignee, due_rule, created_after_days, in_workflow").order("sort_order"),
     supabase.from("team_members").select("id, slug, name, title, email, can_sign_in, role").order("name"),
+    getSettingsHistory(),
   ]);
   for (const r of [goals, stages, tasks, people]) if (r.error) throw new Error(`Couldn't read the settings: ${r.error.message}`);
   const stageRows = stages.data as StageRow[];
@@ -258,6 +261,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             </fieldset>
             <div className="mt-3 flex justify-end"><Save /></div>
           </form>
+        </Section>
+
+        <Section id="history" title="Recent changes to settings" intro="The last 50 changes saved on this page, newest first. Changes to deals are listed on each deal's page.">
+          <div className="rounded-lg border border-zinc-200 bg-white p-4">
+            <ChangeList changes={history} empty="No settings changed yet." />
+          </div>
         </Section>
       </div>
     </main>
