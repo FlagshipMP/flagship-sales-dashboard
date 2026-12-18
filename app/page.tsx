@@ -13,7 +13,6 @@ import { ReadOnly } from "@/components/writes/read-only";
 // Revenue panel, then the pipeline board with the action bar beside it.
 export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const [member, data, params] = await Promise.all([getCurrentMember(), getDashboardData(), searchParams]);
-  const split = params.clients === "split";
   const [board, actions] = await Promise.all([getBoardData(data.today), getActionData(data.today)]);
 
   // The action bar opens on the signed-in person's own list; "all" shows everyone.
@@ -29,7 +28,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       <SiteHeader member={member} usingSampleData={data.usingSampleData} today={data.today} />
 
       <div className="mx-auto w-full max-w-6xl space-y-8 p-6">
-        <RevenuePanel data={data} split={split} />
+        <RevenuePanel data={data} />
       </div>
       <div className="grid w-full gap-6 px-6 pb-10 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0">
@@ -42,7 +41,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
             person={person}
             me={member.slug}
             view={view}
-            keep={split ? { clients: "split" } : {}}
+            keep={{}}
           />
         </ActionDrawer>
       </div>

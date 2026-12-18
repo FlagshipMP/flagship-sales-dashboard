@@ -66,6 +66,11 @@ Working calls made while building 2.6 and 3.2 (Meredith can change any):
 - **Days to close (Dec 18 PRD):** from the deal's first entry into Scoping to Closed Won, for deals won in the last 6 months. Deals that never went through Scoping (add-ons, deals entered after they were won) are left out.
 - **Deal page speed (Dec 18 PRD):** opens at once with a placeholder, reads everything from Supabase in one round trip, then reads that deal from HubSpot in the background (skipped if copied in the last 30 seconds) and redraws if anything changed.
 - **Board width (Dec 18 PRD):** the five open stages share the screen width (each at least 11rem). Below 1536px wide the action bar becomes a slide-out panel opened by an "Actions" button (with the overdue count); on wider screens it stays beside the board.
+- **No new/returning toggle (Dec 18 PRD):** replaced by two tiles: open pipeline split by Client type (Reactivated counts as returning; deals with no Client type listed apart) and returning-client revenue this year with a count of SOWs (each Closed Won deal is one SOW).
+- **Stage probabilities (Dec 18 PRD):** stored on `stages.probability`, seeded with the PRD's values (Target 1%, New Lead 10%, Scoping 40%, Proposal 60%, Negotiation 80%) and copied from HubSpot's pipeline settings in the nightly sync. If HubSpot can't be read the last values stay. Weighted pipeline = Amount × probability, open New Business deals.
+- **Forecast close month (Dec 18 PRD):** the date a deal entered its current stage plus the average days from that stage to Closed Won (New Business deals won in the last 6 months, counted from each deal's last entry into the stage before it was won). HubSpot's close date wins if set. An estimate already past counts in the current month; one after December counts toward next year and is listed as "not counted". A stage with no recent wins borrows the next later stage's average.
+- **Forecast pacing:** contracted revenue so far plus the weighted forecast landing by Dec 31, vs. the year's goal. Shown beside contracted pacing; the monthly chart stacks the weighted forecast (orange) on contracted revenue (blue).
+- **Average days in stage:** Scoping, Proposal and Negotiation listed as sales speed; Target and New Lead listed underneath, apart, under "Before the first call".
 - **Scheduled dates** = the day the deal entered the stage + the workflow delay (3 days for every follow-up: both "Follow up if no reply" tasks and "Follow up on signature"; confirmed by Meredith Dec 17, and the PRD's "3 or 5 days" is now "3 days". Stored in `task_templates.created_after_days`). Service keys can't read workflows, so if a delay changes in HubSpot, change it there too. If HubSpot hasn't created the task a day after its date, the workflow skipped it and it's no longer shown.
 - **Cancelled meetings** are left out. Notes count as client contact only when logged with "Log contact".
 - **Saves on real deals go to HubSpot** (3.2). Sample deals still use the stand-in.
@@ -93,6 +98,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **Access confirmed (Dec 17, 2026):** Meredith and Morgan sign in as members, Leo as a viewer.
 - **Claude has direct Supabase access (Dec 18, 2026):** through Supabase's connector, approved by Meredith in the browser (no keys in chat). Claude runs SQL and migrations itself, still adding each migration as a numbered file, and tells Meredith before changing the live database.
 - **Group 2 bugs fixed (Dec 18, 2026):** days to close, missing tasks on cards, deal page speed, board width. 89 automatic tests.
+- **Group 3 metrics (Dec 18, 2026):** weighted pipeline, forecast by month and forecast pacing, new vs. returning tiles (toggle removed), annual goal on the pacing card, days in stage split. 94 automatic tests.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph
@@ -171,7 +177,7 @@ Three kinds: **copies of HubSpot** (refreshed by sync, never edited by hand), **
 | --- | --- |
 | `team_members` | Meredith, Fady, Morgan (and later Patrick, Celeste, Tierra, Bek): name, email, role, HubSpot owner ID, allowed to sign in yes/no. This is also the sign-in allowlist. |
 | `goals` | 2027 → $4,700,000. |
-| `stages` | each New Business stage in order, its stage limit (New Lead 7, Scoping 5, Proposal 5, Negotiation 10, Target none), stale-after days, who gets the stale flag. |
+| `stages` | each New Business stage in order, its stage limit (New Lead 7, Scoping 5, Proposal 5, Negotiation 10, Target none), stale-after days, who gets the stale flag, and its win probability (copied from HubSpot nightly). |
 | `task_templates` | the 23 SOP tasks from the PRD: stage, order, title, role (Morgan → deal owner, Fady, Meredith), due rule. |
 | `month_closes` | one row per closed month: actual revenue locked in, and the target that month had. Written automatically at midnight Central when a month ends. |
 

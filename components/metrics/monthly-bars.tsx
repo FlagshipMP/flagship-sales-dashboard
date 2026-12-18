@@ -3,8 +3,8 @@ import type { PacingMonth } from "@/lib/rules/pacing";
 
 // Colors: categorical slots 1 and 2 of the validated chart palette. Text never
 // uses them; the table view below the chart carries every number.
-const NEW_COLOR = "#257de0";
-const RETURNING_COLOR = "#f47230";
+const CONTRACTED_COLOR = "#257de0";
+const FORECAST_COLOR = "#f47230";
 const TARGET_COLOR = "#71717a";
 
 const W = 720;
@@ -29,8 +29,9 @@ function barPath(x: number, y: number, w: number, h: number, round: boolean) {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; split: boolean; year: number }) {
-  const max = Math.max(1, ...months.map((m) => Math.max(m.target, m.actual)));
+export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[]; forecast: Record<string, number>; year: number }) {
+  const fc = (m: PacingMonth) => forecast[m.key] ?? 0;
+  const max = Math.max(1, ...months.map((m) => Math.max(m.target, m.actual + fc(m))));
   const step = niceStep(max);
   const top = Math.ceil(max / step) * step;
   const y = (v: number) => M.top + PLOT_H - (v / top) * PLOT_H;
@@ -39,14 +40,8 @@ export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; sp
   return (
     <figure>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
-        {split ? (
-          <>
-            <Key color={NEW_COLOR} label="New clients" />
-            <Key color={RETURNING_COLOR} label="Returning clients" />
-          </>
-        ) : (
-          <Key color={NEW_COLOR} label="Contracted revenue" />
-        )}
+        <Key color={CONTRACTED_COLOR} label="Contracted revenue" />
+        <Key color={FORECAST_COLOR} label="Weighted forecast" />
         <span className="flex items-center gap-1.5">
           <svg width="18" height="4" aria-hidden>
             <line x1="0" y1="2" x2="18" y2="2" stroke={TARGET_COLOR} strokeWidth="1.5" strokeDasharray="6 4" />
@@ -56,7 +51,7 @@ export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; sp
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img"
-        aria-label={`Contracted revenue by month for ${year}, against each month's target. The table below lists every number.`}>
+        aria-label={`Contracted revenue and weighted forecast by month for ${year}, against each month's target. The table below lists every number.`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#a1a1aa" : "#e4e4e7"} strokeWidth="1" />
@@ -69,19 +64,17 @@ export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; sp
         {months.map((m, i) => {
           const bandX = M.left + i * BAND;
           const x = bandX + (BAND - BAR_W) / 2;
-          const segments = split
-            ? [
-                { value: m.status === "closed" ? scaled(m, "new") : m.actualNew, color: NEW_COLOR },
-                { value: m.status === "closed" ? scaled(m, "returning") : m.actualReturning, color: RETURNING_COLOR },
-              ]
-            : [{ value: m.actual, color: NEW_COLOR }];
+          const segments = [
+            { value: m.actual, color: CONTRACTED_COLOR },
+            { value: fc(m), color: FORECAST_COLOR },
+          ];
           const drawn = segments.filter((s) => s.value > 0);
           let base = 0;
           const tip = [
             `${m.label} ${year}${m.status === "current" ? " (so far)" : m.status === "future" ? " (ahead)" : ""}`,
             `Contracted: ${money(m.actual)}`,
+            ...(fc(m) > 0 ? [`Weighted forecast: ${money(fc(m))}`, `Contracted + forecast: ${money(m.actual + fc(m))}`] : []),
             `Target: ${money(m.target)}`,
-            ...(split ? [`New: ${money(m.actualNew)}`, `Returning: ${money(m.actualReturning)}`] : []),
           ].join("\n");
 
           return (
@@ -95,9 +88,9 @@ export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; sp
               <line x1={bandX + 6} x2={bandX + BAND - 6} y1={y(m.target)} y2={y(m.target)}
                 stroke={TARGET_COLOR} strokeWidth="1.5" strokeDasharray="6 4" />
               {m.status === "current" && (
-                <text x={bandX + BAND / 2} y={y(m.actual) - 6} textAnchor="middle"
+                <text x={bandX + BAND / 2} y={y(m.actual + fc(m)) - 6} textAnchor="middle"
                   className="fill-zinc-900 text-[11px] font-medium tabular-nums">
-                  {moneyShort(m.actual)}
+                  {moneyShort(m.actual + fc(m))}
                 </text>
               )}
               <text x={bandX + BAND / 2} y={H - 8} textAnchor="middle"
@@ -121,8 +114,8 @@ export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; sp
               <th className="py-1 font-medium">Month</th>
               <th className="py-1 text-right font-medium">Target</th>
               <th className="py-1 text-right font-medium">Contracted</th>
-              <th className="py-1 text-right font-medium">New</th>
-              <th className="py-1 text-right font-medium">Returning</th>
+              <th className="py-1 text-right font-medium">Weighted forecast</th>
+              <th className="py-1 text-right font-medium">Contracted + forecast</th>
             </tr>
           </thead>
           <tbody>
@@ -137,8 +130,8 @@ export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; sp
                 </td>
                 <td className="py-1 text-right">{money(m.target)}</td>
                 <td className="py-1 text-right">{m.status === "future" && m.actual === 0 ? "–" : money(m.actual)}</td>
-                <td className="py-1 text-right">{money(m.actualNew)}</td>
-                <td className="py-1 text-right">{money(m.actualReturning)}</td>
+                <td className="py-1 text-right">{fc(m) > 0 ? money(fc(m)) : "–"}</td>
+                <td className="py-1 text-right">{money(m.actual + fc(m))}</td>
               </tr>
             ))}
           </tbody>
@@ -146,17 +139,6 @@ export function MonthlyBars({ months, split, year }: { months: PacingMonth[]; sp
       </details>
     </figure>
   );
-}
-
-/**
- * A closed month's bar shows its locked total. If deals changed since it
- * closed, the new/returning split is scaled to fit that locked total.
- */
-function scaled(m: PacingMonth, part: "new" | "returning") {
-  const live = m.actualNew + m.actualReturning;
-  const value = part === "new" ? m.actualNew : m.actualReturning;
-  if (!live) return part === "new" ? m.actual : 0;
-  return (value / live) * m.actual;
 }
 
 function Key({ color, label }: { color: string; label: string }) {

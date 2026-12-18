@@ -22,8 +22,8 @@ export async function getDashboardData(): Promise<DashboardData> {
   const [settings, goals, stages, deals, history, closes] = await Promise.all([
     supabase.from("app_settings").select("as_of, sample_data").maybeSingle(),
     supabase.from("goals").select("year, amount"),
-    supabase.from("stages").select("key, label, sort_order, is_open"),
-    supabase.from("deals").select("hubspot_id, pipeline, stage, amount, client_type, created_at_hs, close_date"),
+    supabase.from("stages").select("key, label, sort_order, is_open, probability"),
+    supabase.from("deals").select("hubspot_id, pipeline, stage, amount, client_type, created_at_hs, close_date, stage_entered_at"),
     supabase.from("deal_stage_history").select("deal_id, stage, entered_at, exited_at").limit(10000),
     supabase.from("month_closes").select("month, actual, target"),
   ]);
@@ -41,7 +41,9 @@ export async function getDashboardData(): Promise<DashboardData> {
     today,
     usingSampleData: Boolean(settings.data?.sample_data),
     goal: goalRow ? { year: goalRow.year, amount: Number(goalRow.amount) } : null,
-    stages: stages.data!.map((s) => ({ key: s.key, label: s.label, sortOrder: s.sort_order, isOpen: s.is_open })),
+    stages: stages.data!.map((s) => ({ key: s.key, label: s.label, sortOrder: s.sort_order, isOpen: s.is_open,
+      probability: s.probability === null ? null : Number(s.probability),
+    })),
     deals: deals.data!.map((d) => ({
       id: d.hubspot_id,
       pipeline: d.pipeline,
@@ -50,6 +52,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       clientType: d.client_type,
       createdAt: date(d.created_at_hs),
       closeDate: date(d.close_date),
+      stageEnteredAt: date(d.stage_entered_at),
     })),
     visits: history.data!.map((h) => ({
       dealId: h.deal_id, stage: h.stage, enteredAt: new Date(h.entered_at), exitedAt: date(h.exited_at),

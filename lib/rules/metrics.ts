@@ -2,7 +2,14 @@
 
 import { daysBetween, monthsBefore } from "./time";
 
-export type Stage = { key: string; label: string; sortOrder: number; isOpen: boolean };
+export type Stage = {
+  key: string;
+  label: string;
+  sortOrder: number;
+  isOpen: boolean;
+  /** Win probability from HubSpot's pipeline settings, 0 to 1. */
+  probability?: number | null;
+};
 
 export type Deal = {
   id: string;
@@ -11,6 +18,8 @@ export type Deal = {
   amount: number | null;
   createdAt: Date | null;
   closeDate: Date | null;
+  stageEnteredAt?: Date | null;
+  clientType?: "new" | "returning" | "reactivated" | null;
 };
 
 export type StageVisit = { dealId: string; stage: string; enteredAt: Date; exitedAt: Date | null };

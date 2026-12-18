@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { allOwners, associations, batchRead, searchAll } from "./client";
+import { allOwners, associations, batchRead, hubspot, searchAll } from "./client";
 import {
   ACTIVITY_PROPERTIES, type ActivityKind, DEAL_PROPERTIES, PIPELINES, TASK_PROPERTIES,
   activityRow, contactDates, dealRow, stageHistory, taskRow,
@@ -43,6 +43,25 @@ export async function syncOwners(db: Db) {
       must(await db.from("team_members").update({ hubspot_owner_id: match.hubspot_owner_id }).eq("slug", m.slug), "link a team member");
   }
   return rows.length;
+}
+
+/**
+ * Each stage's win probability from HubSpot's pipeline settings, for the
+ * weighted pipeline. If HubSpot can't be read, the last values are kept.
+ */
+export async function syncStageProbabilities(db: Db) {
+  try {
+    const pipeline = await hubspot<{ stages: { id: string; metadata?: { probability?: string } }[] }>(
+      "/crm/v3/pipelines/deals/default",
+    );
+    for (const st of pipeline.stages) {
+      const p = Number(st.metadata?.probability);
+      if (st.metadata?.probability === undefined || !Number.isFinite(p) || p < 0 || p > 1) continue;
+      must(await db.from("stages").update({ probability: p }).eq("hubspot_stage_id", st.id), "save stage probabilities");
+    }
+  } catch (e) {
+    console.error("Couldn't copy stage probabilities from HubSpot", e);
+  }
 }
 
 /** Copy these deals (and everything attached to them) from HubSpot. */
@@ -193,6 +212,7 @@ export async function fullSync(db: Db) {
   if (await sampleDataLoaded(db)) return { skipped: "Sample data is still loaded" as const };
   const started = new Date();
   await syncOwners(db);
+  await syncStageProbabilities(db);
   const ids = (await searchAll("deals", PIPELINE_FILTER)).map((d) => d.id);
   let count = 0;
   for (let i = 0; i < ids.length; i += 50) count += await syncDeals(db, ids.slice(i, i + 50), started);
