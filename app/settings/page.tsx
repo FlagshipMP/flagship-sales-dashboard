@@ -148,7 +148,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
         <Section id="tasks" title="Stage task list" intro={<>The checklist on each deal. Names must match the task titles the HubSpot workflows create (the part before &ldquo; | &rdquo;): renaming one here doesn&rsquo;t change the workflow, so change both. &ldquo;Delay&rdquo; is how many days after the deal enters the stage the workflow creates the task (blank = straight away). Untick &ldquo;In workflow&rdquo; for a task no workflow creates: it then only shows once someone adds it in HubSpot.</>}>
           <form action={saveTasks} className="space-y-4 rounded-lg border border-zinc-200 bg-white p-4">
-            <div className="hidden grid-cols-[minmax(0,2fr)_9rem_minmax(0,1fr)_4.5rem_6rem] gap-2 text-[11px] text-zinc-400 sm:grid -mb-2">
+            <div className="hidden grid-cols-[minmax(0,2fr)_11rem_minmax(0,1fr)_4.5rem_6rem] gap-2 text-[11px] text-zinc-400 sm:grid">
               <span>Task name</span><span>Owner</span><span>Due</span><span>Delay</span><span />
             </div>
             {stageRows.map((s) => (
@@ -156,7 +156,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 <legend className="text-sm font-semibold text-zinc-900">{s.label}</legend>
                 <div className="mt-1 space-y-1.5">
                   {taskRows.filter((t) => t.stage === s.key).map((t) => (
-                    <div key={t.id} className="grid grid-cols-[minmax(0,2fr)_9rem_minmax(0,1fr)_4.5rem_6rem] items-center gap-2">
+                    <div key={t.id} className="grid grid-cols-[minmax(0,2fr)_11rem_minmax(0,1fr)_4.5rem_6rem] items-center gap-2">
                       <input name={`title_${t.id}`} defaultValue={t.title} aria-label="Task name" required className={INPUT} />
                       <select name={`assignee_${t.id}`} defaultValue={t.assignee} aria-label={`Owner of ${t.title}`} className={INPUT}>
                         {ASSIGNEES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -174,7 +174,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             ))}
             <fieldset className="rounded-md border border-dashed border-zinc-300 p-3">
               <legend className="px-1 text-xs font-medium text-zinc-600">Add a task (optional)</legend>
-              <div className="grid grid-cols-[8rem_minmax(0,2fr)_9rem_minmax(0,1fr)_4.5rem_6rem] items-center gap-2">
+              <div className="grid grid-cols-[8rem_minmax(0,2fr)_11rem_minmax(0,1fr)_4.5rem_6rem] items-center gap-2">
                 <select name="new_stage" defaultValue="" aria-label="Stage for the new task" className={INPUT}>
                   <option value="" disabled>Stage…</option>
                   {stageRows.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
