@@ -1,6 +1,6 @@
 import type { BoardData } from "@/lib/data/board";
 import Link from "next/link";
-import { money, moneyShort } from "@/lib/format";
+import { moneyShort } from "@/lib/format";
 import { dealHref } from "@/lib/links";
 import { DEFINITIONS } from "@/lib/rules/definitions";
 import { DealCard } from "./deal-card";
@@ -45,7 +45,7 @@ export function PipelineBoard({ board }: { board: BoardData }) {
               <span className="hidden group-open:block">
                 {col.label}, {board.monthLabel}
                 <span className="block font-normal text-zinc-500">
-                  {col.deals.length} {col.deals.length === 1 ? "deal" : "deals"} · {money(col.total)}
+                  {col.deals.length} {col.deals.length === 1 ? "deal" : "deals"} · {moneyShort(col.total)}
                 </span>
               </span>
             </summary>
@@ -54,7 +54,7 @@ export function PipelineBoard({ board }: { board: BoardData }) {
               {col.deals.map((d) => (
                 <li key={d.id} className="rounded border border-zinc-200 bg-white px-2 py-1.5 text-xs">
                   <Link href={dealHref(d.id)} className="block font-medium text-zinc-900 hover:underline">{d.name}</Link>
-                  <span className="tabular-nums text-zinc-500">{d.amount === null ? "No Amount" : money(d.amount)}</span>
+                  <span className="tabular-nums text-zinc-500">{d.amount === null ? "No Amount" : moneyShort(d.amount)}</span>
                 </li>
               ))}
             </ul>

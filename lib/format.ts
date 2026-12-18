@@ -3,12 +3,23 @@ const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "U
 /** $1,210,000 */
 export const money = (n: number) => dollars.format(n);
 
-/** $1.21M, $404k, $950 — for tight spaces like chart labels. */
+/**
+ * The dashboard's number format: $3.50M (millions to two decimals, i.e. to
+ * the nearest ten thousand), $821K, $950. Exact amounts (money) stay where
+ * people type or check a figure: deal and settings pages, the chart's table.
+ */
 export function moneyShort(n: number) {
+  const parts = moneyParts(n);
+  return `${parts.sign}$${parts.number}${parts.unit}`;
+}
+
+/** moneyShort in pieces, so the "$" and "M" can be drawn smaller than the number. */
+export function moneyParts(n: number) {
+  const sign = n < 0 ? "-" : "";
   const a = Math.abs(n);
-  if (a >= 1_000_000) return `$${+(n / 1_000_000).toFixed(2)}M`;
-  if (a >= 1_000) return `$${Math.round(n / 1_000)}k`;
-  return `$${Math.round(n)}`;
+  if (Math.round(a / 1_000) >= 1_000) return { sign, number: (a / 1_000_000).toFixed(2), unit: "M" };
+  if (Math.round(a) >= 1_000) return { sign, number: String(Math.round(a / 1_000)), unit: "K" };
+  return { sign, number: String(Math.round(a)), unit: "" };
 }
 
 export const percent = (n: number) => `${Math.round(n * 100)}%`;

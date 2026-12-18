@@ -65,8 +65,10 @@ describe("days from each stage to Closed Won", () => {
       deal("x", "negotiation", 20_000, { stageEnteredAt: new Date("2027-12-25T15:00:00Z") }),
     ];
     const f = forecast([...won, ...open], visits, stages, today, 2027);
-    expect(f.byMonth).toEqual({ "2027-04": 80_000 + 4_000, "2027-06": 30_000, "2027-09": 8_000 });
-    expect(f.inYear).toBe(122_000);
+    // Only Negotiation deals are forecast: "p" (Proposal) and "s" (Scoping) are left out
+    expect(f.byMonth).toEqual({ "2027-04": 80_000, "2027-09": 8_000 });
+    expect(f.inYear).toBe(88_000);
+    expect(f.deals.map((d) => d.id).sort()).toEqual(["h", "n", "x"]);
     expect(f.afterYear).toEqual({ count: 1, weighted: 16_000 });
     expect(f.deals.find((d) => d.id === "h")?.fromHubSpot).toBe(true);
   });

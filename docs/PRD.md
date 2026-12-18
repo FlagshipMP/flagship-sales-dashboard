@@ -36,7 +36,7 @@ v1 reads from HubSpot and writes back only three things: completed tasks, deal l
 
 **In v1**
 
-- Revenue and pacing panel with the metrics in the next section, each with its definition printed under the number.
+- Revenue and pacing panel with the metrics in the next section: the numbers up front, each with its definition one tap or hover away (ⓘ).
 - Live pipeline board for the New Business pipeline, with stage tasks on each card.
 - Action views: overdue, next up, and by person (Meredith, Fady and Morgan).
 - Staleness tracker.
@@ -60,19 +60,21 @@ v1 reads from HubSpot and writes back only three things: completed tasks, deal l
 
 ## Metrics and definitions
 
-The top of the dashboard shows the numbers below. Each tile prints its definition in small text under the number, word for word as in the last column, so anyone can see how it is measured.
+The top of the dashboard shows the numbers below. The number comes first and words are kept short. Each tile has an ⓘ beside its title that shows its definition, word for word as in the last column, so anyone can see how it is measured.
 
-| Metric | Shown as | Definition printed under the number |
+Dollar amounts on the dashboard are shortened: $3,500,255 shows as $3.50M (millions to two decimals), $820,800 as $821K, $950 as $950. Exact amounts stay where people type or check a figure: the deal page, the settings page and the monthly chart's table.
+
+| Metric | Shown as | Definition (behind the ⓘ) |
 | --- | --- | --- |
-| Contracted revenue by month | Bar per month, Jan to Dec 2027, against each month's target | Sum of Amount on New Business deals moved to Closed Won, by close date month. |
-| Contracted revenue, year to date | One number | Sum of Amount on New Business deals Closed Won since Jan 1, 2027. |
-| Pacing to goal | The $4.7M annual goal, year-to-date total vs. goal to date, the dollars still needed, and this month's live target | Goal is $4.7M for 2027. Each open month's target = (goal minus revenue in closed months) divided by the months left, this month included. |
+| Contracted revenue by month | Bar per month, Jan to Dec 2027, against each month's target drawn as one smooth line across the year | Sum of Amount on New Business deals moved to Closed Won, by close date month. |
+| Contracted revenue, year to date | One number, with a bar showing the share of the goal | Sum of Amount on New Business deals Closed Won since Jan 1, 2027. |
+| Pacing to goal | Three numbers: the annual goal, the gap to it, and this month's target | Goal is $4.7M for 2027. Gap = goal minus contracted revenue so far. Each open month's target = (goal minus revenue in closed months) divided by the months left, this month included. |
 | Open pipeline | Total Amount of open deals | Sum of Amount on open New Business deals, Target through Negotiation. Deals with no Amount count as $0. |
 | Deals in each stage | Count and total Amount per stage | Open New Business deals in each stage right now. |
-| Days to close | Median days, with the average beside it | Days from entering Scoping (first call held) to Closed Won, for deals won in the last 6 months. Time in Target and New Lead is not counted. |
+| Days to close | A dial with a 20 to 30 day target window, the needle at the median; the average beside it | Days from entering Scoping (first call held) to Closed Won, for deals won in the last 6 months. Time in Target and New Lead is not counted. |
 | Average days in each stage | Days per stage | Average days in Scoping, Proposal and Negotiation, for deals that left the stage in the last 6 months. Negotiation runs until the deal closes won or lost. Target and New Lead are shown apart and do not count toward sales speed. |
 | Days in current stage | On each deal card | Days since the deal entered its current stage. Turns amber past the stage limit (see Pipeline board). |
-| Win rate, Proposal to Closed Won | Percent, rolling 6 months, with the dollar win rate beside it | Of deals that reached Proposal and then closed in the last 6 months, the share that closed won, by count of deals. |
+| Win rate, Proposal to Closed Won | A dial with a 40% to 55% target window, the needle at the current rate (rolling 6 months); won and lost counts beside it | Of deals that reached Proposal and then closed in the last 6 months, the share that closed won, by count of deals. |
 
 **Rolling monthly target**
 
@@ -87,8 +89,8 @@ There is no new-versus-returning toggle. Two tiles show the split instead: open 
 **Weighted pipeline and forecast**
 
 - **Weighted pipeline:** Amount × the stage’s probability in HubSpot (Target 1%, New Lead 10%, Scoping 40%, Proposal 60%, Negotiation 80%), summed across open deals. Shown beside open pipeline.
-- **Forecast by month:** weighted pipeline placed in each deal’s estimated close month, stacked on top of contracted revenue in the monthly chart. Flagship doesn’t set a close date until a deal closes, so the dashboard estimates one: the date the deal entered its current stage, plus the average days from that stage to Closed Won over the last 6 months. If a close date is entered in HubSpot, that date is used instead. This shows where revenue is expected to land against each month’s target, not just what is signed.
-- **Forecast pacing:** contracted plus weighted forecast for the year vs. the $4.7M goal, beside the contracted-only pacing.
+- **Forecast by month:** the weighted value of deals in Negotiation (earlier stages are too uncertain to count) placed in each deal’s estimated close month, stacked on top of contracted revenue in the monthly chart. Flagship doesn’t set a close date until a deal closes, so the dashboard estimates one: the date the deal entered its current stage, plus the average days from that stage to Closed Won over the last 6 months. If a close date is entered in HubSpot, that date is used instead. This shows where revenue is expected to land against each month’s target, not just what is signed.
+- **Forecast pacing:** contracted revenue plus the weighted value of deals in Negotiation (Amount × 80%) estimated to close this year, vs. the $4.7M goal. Deals in earlier stages are not counted.
 - Close date in HubSpot stays as it is today: set when a deal moves to Closed Won or Closed Lost.
 
 **Admin settings page**

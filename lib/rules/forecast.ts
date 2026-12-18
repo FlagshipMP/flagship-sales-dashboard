@@ -8,6 +8,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 const cents = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * The stages whose deals count in the forecast (pacing card and monthly chart).
+ * Negotiation only (Meredith, Dec 18 2026): earlier stages are too uncertain.
+ */
+export const FORECAST_STAGES = ["negotiation"] as const;
+
 const openStages = (stages: Stage[]) => stages.filter((s) => s.isOpen).sort((a, b) => a.sortOrder - b.sortOrder);
 const isOpenNewBusiness = (d: Deal, open: Set<string>) =>
   d.pipeline === "new_business" && d.stage !== null && open.has(d.stage);
@@ -81,7 +87,7 @@ export function forecast(deals: Deal[], visits: StageVisit[], stages: Stage[], t
   const open = new Set(openStages(stages).map((s) => s.key));
   const thisMonth = monthKey(today);
   const list: ForecastDeal[] = deals
-    .filter((d) => isOpenNewBusiness(d, open))
+    .filter((d) => isOpenNewBusiness(d, open) && (FORECAST_STAGES as readonly string[]).includes(d.stage!))
     .map((d) => {
       const fromHubSpot = d.closeDate !== null;
       const entered = d.stageEnteredAt ?? today;

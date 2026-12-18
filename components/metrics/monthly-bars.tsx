@@ -23,6 +23,32 @@ function niceStep(max: number) {
   return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
 }
 
+/**
+ * A smooth line through the points that never overshoots them (monotone
+ * cubic), so the curve doesn't dip below or rise above any month's target.
+ */
+function smoothPath(pts: [number, number][]) {
+  const n = pts.length;
+  if (n < 2) return "";
+  const dx = pts.slice(1).map((p, i) => p[0] - pts[i][0]);
+  const slope = pts.slice(1).map((p, i) => (p[1] - pts[i][1]) / dx[i]);
+  const tan = pts.map((_, i) => {
+    if (i === 0) return slope[0];
+    if (i === n - 1) return slope[n - 2];
+    const a = slope[i - 1], b = slope[i];
+    return a * b <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / a + (dx[i] + 2 * dx[i - 1]) / b);
+  });
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += ` C${pts[i][0] + h},${pts[i][1] + tan[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - tan[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  }
+  return d;
+}
+
+/** Axis labels: $1.5M, $500K, $0. */
+const axisMoney = (n: number) => moneyShort(n).replace(/\.?0+M$/, "M");
+
 /** A bar with a 4px rounded top and a square bottom on the baseline. */
 function barPath(x: number, y: number, w: number, h: number, round: boolean) {
   if (h <= 0) return "";
@@ -41,23 +67,23 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
   return (
     <figure>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
-        <Key color={CONTRACTED_COLOR} label="Contracted revenue" />
-        <Key color={FORECAST_COLOR} label="Weighted forecast" />
+        <Key color={CONTRACTED_COLOR} label="Contracted" />
+        <Key color={FORECAST_COLOR} label="Negotiation forecast" />
         <span className="flex items-center gap-1.5">
-          <svg width="18" height="4" aria-hidden>
-            <line x1="0" y1="2" x2="18" y2="2" style={{ stroke: TARGET_COLOR }} strokeWidth="1.5" strokeDasharray="6 4" />
+          <svg width="18" height="6" aria-hidden>
+            <path d="M0,4 C6,4 12,1 18,1" fill="none" style={{ stroke: TARGET_COLOR }} strokeWidth="2" strokeLinecap="round" />
           </svg>
           Monthly target
         </span>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img"
-        aria-label={`Contracted revenue and weighted forecast by month for ${year}, against each month's target. The table below lists every number.`}>
+        aria-label={`Contracted revenue and Negotiation forecast by month for ${year}, against each month's target. The table below lists every number.`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} style={{ stroke: t === 0 ? "var(--chart-baseline)" : "var(--chart-grid)" }} strokeWidth="1" />
             <text x={M.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-zinc-500 text-[11px] tabular-nums">
-              {moneyShort(t)}
+              {axisMoney(t)}
             </text>
           </g>
         ))}
@@ -74,7 +100,7 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
           const tip = [
             `${m.label} ${year}${m.status === "current" ? " (so far)" : m.status === "future" ? " (ahead)" : ""}`,
             `Contracted: ${money(m.actual)}`,
-            ...(fc(m) > 0 ? [`Weighted forecast: ${money(fc(m))}`, `Contracted + forecast: ${money(m.actual + fc(m))}`] : []),
+            ...(fc(m) > 0 ? [`Negotiation forecast: ${money(fc(m))}`, `Contracted + forecast: ${money(m.actual + fc(m))}`] : []),
             `Target: ${money(m.target)}`,
           ].join("\n");
 
@@ -86,10 +112,8 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
                 base += s.value;
                 return <path key={j} d={barPath(x, y0, BAR_W, h, j === drawn.length - 1)} style={{ fill: s.color }} />;
               })}
-              <line x1={bandX + 6} x2={bandX + BAND - 6} y1={y(m.target)} y2={y(m.target)}
-                style={{ stroke: TARGET_COLOR }} strokeWidth="1.5" strokeDasharray="6 4" />
               {m.status === "current" && (
-                <text x={bandX + BAND / 2} y={y(m.actual + fc(m)) - 6} textAnchor="middle"
+                <text x={bandX + BAND / 2} y={Math.min(y(m.actual + fc(m)), y(m.target)) - 8} textAnchor="middle"
                   className="fill-zinc-900 text-[11px] font-medium tabular-nums">
                   {moneyShort(m.actual + fc(m))}
                 </text>
@@ -105,6 +129,18 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
             </g>
           );
         })}
+        {/* The monthly target: one smooth line through every month's target,
+            edge to edge, with a ring in the card's colour where it crosses bars */}
+        {(() => {
+          const pts = months.map((m, i) => [M.left + i * BAND + BAND / 2, y(m.target)] as [number, number]);
+          const d = smoothPath([[M.left, pts[0][1]], ...pts, [W - M.right, pts[pts.length - 1][1]]]);
+          return (
+            <g pointerEvents="none">
+              <path d={d} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-white" />
+              <path d={d} fill="none" strokeWidth="2" strokeLinecap="round" style={{ stroke: TARGET_COLOR }} />
+            </g>
+          );
+        })()}
       </svg>
 
       <details className="mt-2 text-xs text-zinc-600">
@@ -115,7 +151,7 @@ export function MonthlyBars({ months, forecast, year }: { months: PacingMonth[];
               <th className="py-1 font-medium">Month</th>
               <th className="py-1 text-right font-medium">Target</th>
               <th className="py-1 text-right font-medium">Contracted</th>
-              <th className="py-1 text-right font-medium">Weighted forecast</th>
+              <th className="py-1 text-right font-medium">Negotiation forecast</th>
               <th className="py-1 text-right font-medium">Contracted + forecast</th>
             </tr>
           </thead>

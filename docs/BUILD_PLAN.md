@@ -92,6 +92,14 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **Day and night mode.** The switch is at the bottom of the navigation bar. Before someone picks, it follows the computer's setting; the choice is then kept in a cookie for a year. Night mode is the brand's near-black: rather than rewriting every page, the grey scale is swapped for its opposites in `globals.css`, so all pages switch at once.
 - **Brand colours (Dec 18, 2026, from the Flagship deck, slides 1–8):** near-black `#212021`, neutral greys, off-white `#f5f5f5`, white, and lime `#dffe40` as the accent (logo, current menu item, selected year and person). Lime is never text on white. Chart colours, in fixed order: lime, violet (lime's complement), teal, coral. Each has a day step and a night step (`--chart-1`…`--chart-4` in `globals.css`), all passing the dataviz colour check (contrast and colour blindness). The chart lime is darker than the brand lime so it isn't brighter than the other series and reads on white. Revenue charts: contracted = lime, forecast = violet.
 
+### Redesign, group B: numbers and charts (Dec 18, 2026)
+- **Short numbers:** `moneyShort` gives $3.50M (millions to two decimals), $821K, $950, used across the dashboard, board and Actions. Exact amounts (`money`) stay on the deal page, the settings page and the monthly chart's table. Headline numbers draw the "$" and "M" smaller, like the brand deck.
+- **Definitions behind ⓘ:** each tile's definition moved from under the number to a pop-up on the ⓘ beside its title (hover, or tap/keyboard focus). Pure CSS, no script. The PRD was updated to match.
+- **Pacing card:** three numbers only: Goal, Gap (goal minus contracted so far), and this month's target. "Ahead/behind goal to date" was dropped.
+- **Forecast = Negotiation only:** `FORECAST_STAGES` in `lib/rules/forecast.ts`. Forecast pacing and the monthly chart's forecast both count only Negotiation deals, at weighted value (Amount × 80%). Open pipeline's weighted total still covers every open stage.
+- **Dials:** win rate (target window 40–55%, scale 0–100%) and days to close (median, window 20–30 days, scale 0–60; the needle stops at 60 if it's slower). The window is drawn in chart colour 1, and the position is also written in words ("Above the 40%–55% target").
+- **Monthly target:** one smooth line through each month's target, edge to edge (monotone curve, so it never overshoots a target), with a ring in the card colour where it crosses bars.
+
 ## Status
 
 - **2.0 done (Dec 16, 2026):** live at https://flagship-sales-dashboard.vercel.app, Google sign-in working for Meredith. Supabase project `rwpkanfbyxtccncyqjit`, GitHub `FlagshipMP/flagship-sales-dashboard`, Vercel Pro auto-deploys from `main`.
@@ -116,6 +124,7 @@ Still open (not blocking the build on sample data): questions 4–13 from the pr
 - **Group 4 settings (Dec 18, 2026):** admin role (Meredith), `/settings` page, goals per year with optional hand-set monthly targets, year switch on the dashboard. 98 automatic tests.
 - **Group 5 audit trail (Dec 18, 2026):** `audit_log`, history on the deal and settings pages, "Last updated in dashboard by" written to HubSpot once Meredith creates the field, nightly month close. 100 automatic tests.
 - **Redesign group A (Dec 18, 2026):** left navigation, separate Dashboard / Pipeline / Actions pages, Actions as a to-do list per person, day and night mode. 101 automatic tests.
+- **Brand colours and redesign group B (Dec 18, 2026):** Flagship colours, short numbers, ⓘ definitions, Negotiation-only forecast, win rate and days-to-close dials, curved target line. 103 automatic tests.
 - **Next:** Meredith's week of checking (Rollout step 4).
 
 ## The approach in one paragraph

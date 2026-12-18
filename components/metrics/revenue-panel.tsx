@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { days, money, monthLabelLong, percent } from "@/lib/format";
+import { monthLabelLong, moneyParts, moneyShort, percent } from "@/lib/format";
 import { DEFINITIONS } from "@/lib/rules/definitions";
 import {
   averageDaysInStage, daysToClose, dealsByStage, nurtureCount, openPipeline, winRate,
@@ -9,11 +9,18 @@ import { forecast, pipelineByClientType, returningRevenue, weightedPipeline } fr
 import { buildPacing } from "@/lib/rules/pacing";
 import { centralParts } from "@/lib/rules/time";
 import type { DashboardData } from "@/lib/data/dashboard";
+import { Gauge } from "./gauge";
+import { InfoTip } from "./info-tip";
 import { MonthlyBars } from "./monthly-bars";
 
-// "$4.7M", "$4.2M": the goal as the PRD's definitions write it
-const millions = (n: number) => `$${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}M`;
+// Target windows for the two dials (Meredith, Dec 18 2026)
+const WIN_RATE_WINDOW = [0.4, 0.55] as const;
+const DAYS_TO_CLOSE_WINDOW = [20, 30] as const;
 
+/**
+ * The dashboard: numbers first, words kept short. How each number is worked
+ * out sits behind the ⓘ beside its title.
+ */
 export function RevenuePanel({ data, yearHref }: { data: DashboardData; yearHref: (year: number) => string }) {
   if (!data.goal) {
     return (
@@ -45,9 +52,8 @@ export function RevenuePanel({ data, yearHref }: { data: DashboardData; yearHref
   const salesStages = stageDays.filter((s) => !BEFORE_FIRST_CALL.includes(s.key));
   const earlyStages = stageDays.filter((s) => BEFORE_FIRST_CALL.includes(s.key));
   const wins = winRate(deals, visits, stages, today);
-  const ahead = pacing.ytd - pacing.goalToDate;
   const expected = pacing.ytd + fc.inYear;
-  const goalShort = millions(pacing.goal);
+  const goalShort = moneyShort(pacing.goal);
   // Showing next year's goal ahead of time (no goal set for the current year)
   const notStarted = centralParts(today).year < year;
   const forYear = (text: string) => text.replaceAll("2027", String(year)).replaceAll("$4.7M", goalShort);
@@ -56,132 +62,126 @@ export function RevenuePanel({ data, yearHref }: { data: DashboardData; yearHref
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((s) => `${s.label} ${percent(s.probability!)}`)
     .join(", ");
+  const negotiation = stages.find((s) => s.key === "negotiation");
+  const monthTarget = pacing.current ?? (notStarted ? pacing.months[0] : null);
 
   return (
-    <section aria-labelledby="revenue-heading" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="revenue-heading" className="text-sm font-semibold text-zinc-900">Revenue and pacing</h2>
-        {data.years.length > 1 && (
-          <nav aria-label="Year shown" className="flex rounded-md border border-zinc-200 bg-white p-0.5 text-xs">
+    <section aria-label="Revenue and pacing" className="space-y-4">
+      {data.years.length > 1 && (
+        <div className="flex justify-end">
+          <nav aria-label="Year shown" className="flex rounded-lg border border-zinc-200 bg-white p-0.5 text-xs">
             {data.years.map((y) => (
               <Link key={y} href={yearHref(y)} aria-current={y === year ? "page" : undefined}
-                className={`rounded px-2.5 py-1 tabular-nums ${y === year ? "bg-brand font-medium text-ink" : "text-zinc-600 hover:text-zinc-900"}`}>
+                className={`rounded-md px-3 py-1 tabular-nums ${y === year ? "bg-brand font-medium text-ink" : "text-zinc-600 hover:text-zinc-900"}`}>
                 {y}
               </Link>
             ))}
           </nav>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label={`Contracted revenue, ${year} to date`} definition={forYear(DEFINITIONS.revenueYtd)}>
-          <Value big>{money(pacing.ytd)}</Value>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Tile label={`Contracted revenue ${year}`} info={forYear(DEFINITIONS.revenueYtd)}>
+          <Big n={pacing.ytd} />
+          <Progress share={pacing.ytd / pacing.goal} caption={`${percent(pacing.ytd / pacing.goal)} of the ${goalShort} goal`} />
         </Tile>
 
-        <Tile label={`Pacing to the ${year} goal`} definition={forYear(data.goal.manualTargets ? DEFINITIONS.pacingManual : DEFINITIONS.pacing)}>
-          <p className="text-xs font-medium text-zinc-900">Annual goal {money(pacing.goal)}</p>
-          {notStarted ? (
-            <Value>Starts January 1</Value>
-          ) : pacing.goalMet ? (
-            <Value>Goal met</Value>
-          ) : (
-            <Value>{money(Math.abs(ahead))} {ahead >= 0 ? "ahead" : "behind"}</Value>
-          )}
-          <Detail>{money(pacing.ytd)} vs. {money(pacing.goalToDate)} goal to date</Detail>
-          <Detail>Gap to goal: {money(pacing.stillNeeded)} still needed</Detail>
-          {pacing.current && (
-            <Detail>
-              {monthLabelLong(pacing.current.label)} target {money(pacing.current.target)}: {money(pacing.current.actual)} so far,{" "}
-              {money(pacing.current.remaining)} to go
-            </Detail>
-          )}
+        <Tile label={`Pacing to the ${year} goal`} info={forYear(data.goal.manualTargets ? DEFINITIONS.pacingManual : DEFINITIONS.pacing)}>
+          <div className="grid grid-cols-3 gap-3">
+            <Stat value={moneyShort(pacing.goal)} label="Goal" />
+            <Stat value={pacing.goalMet ? "Met" : moneyShort(pacing.stillNeeded)} label="Gap" />
+            <Stat
+              value={monthTarget ? moneyShort(monthTarget.target) : "–"}
+              label={monthTarget ? `${monthLabelLong(monthTarget.label)} target` : "Month target"}
+            />
+          </div>
+          {notStarted && <p className="mt-3 text-xs text-zinc-500">Starts January 1</p>}
         </Tile>
 
-        <Tile label={`Forecast pacing, ${year}`} definition={forYear(DEFINITIONS.forecastPacing)}>
-          <Value>{money(expected)}</Value>
-          <Detail>
-            {percent(expected / pacing.goal)} of the {goalShort} goal ·{" "}
-            {expected >= pacing.goal ? `${money(expected - pacing.goal)} over` : `${money(pacing.goal - expected)} short`}
-          </Detail>
-          <Detail>{money(pacing.ytd)} contracted + {money(fc.inYear)} weighted forecast</Detail>
-          {fc.afterYear.count > 0 && (
-            <Detail>
-              {fc.afterYear.count} {fc.afterYear.count === 1 ? "deal" : "deals"} estimated after December ({money(fc.afterYear.weighted)} weighted) not counted
-            </Detail>
-          )}
+        <Tile label={`Forecast pacing ${year}`} info={forYear(DEFINITIONS.forecastPacing)}>
+          <Big n={expected} />
+          <Progress share={expected / pacing.goal} caption={`${percent(expected / pacing.goal)} of the ${goalShort} goal`} />
+          <p className="mt-2 text-xs text-zinc-500 tabular-nums">
+            {moneyShort(pacing.ytd)} contracted + {moneyShort(fc.inYear)} {negotiation?.label ?? "Negotiation"}
+          </p>
         </Tile>
 
-        <Tile label="Win rate, Proposal to Closed Won" definition={DEFINITIONS.winRate}>
-          <Value>{wins.rate === null ? "–" : percent(wins.rate)}</Value>
-          <Detail>
-            {wins.won} won, {wins.lost} lost
-            {wins.dollarRate !== null && ` · ${percent(wins.dollarRate)} by dollars`}
-          </Detail>
+        <Tile label="Win rate" info={DEFINITIONS.winRate}>
+          <Gauge
+            value={wins.rate === null ? null : wins.rate * 100}
+            min={0} max={100} low={WIN_RATE_WINDOW[0] * 100} high={WIN_RATE_WINDOW[1] * 100}
+            format={(n) => `${Math.round(n)}%`} unit="%" label="Win rate, Proposal to Closed Won"
+          />
+          <p className="mt-1 text-center text-xs text-zinc-500 tabular-nums">{wins.won} won · {wins.lost} lost</p>
         </Tile>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Tile label="Open pipeline" definition={`${DEFINITIONS.openPipeline} ${DEFINITIONS.weightedPipeline.replace("{probabilities}", probabilities)}`}>
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <Tile label="Open pipeline" info={`${DEFINITIONS.openPipeline} ${DEFINITIONS.weightedPipeline.replace("{probabilities}", probabilities)}`}>
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
             <div>
-              <Value>{money(pipeline.total)}</Value>
+              <Big n={pipeline.total} />
               <p className="text-xs text-zinc-500">Open</p>
             </div>
             <div>
-              <Value>{money(weighted)}</Value>
+              <Big n={weighted} small />
               <p className="text-xs text-zinc-500">Weighted</p>
             </div>
           </div>
-          <Detail>
-            {pipeline.count} open deals
+          <p className="mt-2 text-xs text-zinc-500 tabular-nums">
+            {dealCount(pipeline.count)}
             {pipeline.missingAmount > 0 && ` · ${pipeline.missingAmount} with no Amount`}
-          </Detail>
+          </p>
         </Tile>
 
-        <Tile label="Open pipeline, new vs. returning clients" definition={DEFINITIONS.pipelineByClient}>
+        <Tile label="Open pipeline by client" info={DEFINITIONS.pipelineByClient}>
           <Rows
             rows={[
-              ["New clients", `${dealCount(split.new.count)} · ${money(split.new.total)}`],
-              ["Returning clients", `${dealCount(split.returning.count)} · ${money(split.returning.total)}`],
+              ["New", dealCount(split.new.count), moneyShort(split.new.total)],
+              ["Returning", dealCount(split.returning.count), moneyShort(split.returning.total)],
               ...(split.notSet.count > 0
-                ? [["Client type not set", `${dealCount(split.notSet.count)} · ${money(split.notSet.total)}`] as [string, string]]
+                ? [["Not set", dealCount(split.notSet.count), moneyShort(split.notSet.total)] as Row]
                 : []),
             ]}
           />
         </Tile>
 
-        <Tile label={`Returning-client revenue, ${year}`} definition={forYear(DEFINITIONS.returningRevenue)}>
-          <Value>{money(returning.total)}</Value>
-          <Detail>
-            {returning.sows} returning-client {returning.sows === 1 ? "SOW" : "SOWs"} signed
-            {pacing.ytd > 0 && ` · ${percent(returning.total / pacing.ytd)} of contracted revenue`}
-          </Detail>
+        <Tile label={`Returning-client revenue ${year}`} info={forYear(DEFINITIONS.returningRevenue)}>
+          <Big n={returning.total} />
+          <p className="mt-2 text-xs text-zinc-500 tabular-nums">
+            {returning.sows} {returning.sows === 1 ? "SOW" : "SOWs"}
+            {pacing.ytd > 0 && ` · ${percent(returning.total / pacing.ytd)} of contracted`}
+          </p>
         </Tile>
       </div>
 
-      <Tile label="Contracted revenue and forecast by month" definition={`${DEFINITIONS.revenueByMonth} ${DEFINITIONS.forecastByMonth}`}>
+      <Tile label="Revenue by month" info={`${DEFINITIONS.revenueByMonth} ${DEFINITIONS.forecastByMonth}`}>
         <div className="mt-2">
           <MonthlyBars months={pacing.months} forecast={fc.byMonth} year={year} />
         </div>
       </Tile>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Tile label="Deals in each stage" definition={DEFINITIONS.dealsInStage}>
-          <Rows rows={byStage.map((s) => [s.label, `${s.count} · ${money(s.total)}`])} />
-          <Detail>Nurture pipeline: {nurtureCount(deals)} deals (not counted above)</Detail>
+        <Tile label="Deals in each stage" info={DEFINITIONS.dealsInStage}>
+          <Rows rows={byStage.map((s) => [s.label, String(s.count), moneyShort(s.total)])} />
+          <p className="mt-2 text-xs text-zinc-500">Nurture: {nurtureCount(deals)} deals, not counted</p>
         </Tile>
 
-        <Tile label="Average days in each stage" definition={DEFINITIONS.daysInStage}>
-          <Rows rows={salesStages.map((s) => [s.label, s.average === null ? "–" : days(s.average)])} />
-          <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-zinc-400">Before the first call</p>
-          <Rows muted rows={earlyStages.map((s) => [s.label, s.average === null ? "–" : days(s.average)])} />
+        <Tile label="Average days in each stage" info={DEFINITIONS.daysInStage}>
+          <Rows rows={salesStages.map((s) => [s.label, "", s.average === null ? "–" : `${Math.round(s.average)}d`])} />
+          <p className="mt-3 text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Before the first call</p>
+          <Rows muted rows={earlyStages.map((s) => [s.label, "", s.average === null ? "–" : `${Math.round(s.average)}d`])} />
         </Tile>
 
-        <Tile label="Days to close" definition={DEFINITIONS.daysToClose}>
-          <Value>{speed.median === null ? "–" : `${days(speed.median)}`}</Value>
-          <Detail>
-            Median{speed.average !== null && ` · average ${days(speed.average)}`} · {speed.count} deals won
-          </Detail>
+        <Tile label="Days to close" info={DEFINITIONS.daysToClose}>
+          <Gauge
+            value={speed.median}
+            min={0} max={60} low={DAYS_TO_CLOSE_WINDOW[0]} high={DAYS_TO_CLOSE_WINDOW[1]}
+            format={(n) => `${Math.round(n)}`} unit="days" label="Median days to close"
+          />
+          <p className="mt-1 text-center text-xs text-zinc-500 tabular-nums">
+            Median{speed.average !== null && ` · average ${Math.round(speed.average)}`} · {speed.count} won
+          </p>
         </Tile>
       </div>
     </section>
@@ -191,32 +191,66 @@ export function RevenuePanel({ data, yearHref }: { data: DashboardData; yearHref
 // Shown apart in "Average days in each stage": not part of sales speed
 const BEFORE_FIRST_CALL = ["target", "new_lead"];
 const dealCount = (n: number) => `${n} ${n === 1 ? "deal" : "deals"}`;
+type Row = [string, string, string];
 
-function Tile({ label, definition, children }: { label: string; definition: string; children: ReactNode }) {
+function Tile({ label, info, children }: { label: string; info: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col rounded-lg border border-zinc-200 bg-white p-4">
-      <h3 className="text-xs font-medium text-zinc-500">{label}</h3>
-      <div className="mt-1 flex-1">{children}</div>
-      <p className="mt-3 border-t border-zinc-100 pt-2 text-[11px] leading-snug text-zinc-500">{definition}</p>
+    <div className="flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-200/40">
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <h3 className="text-sm font-medium text-zinc-600">{label}</h3>
+        <InfoTip text={info} />
+      </div>
+      <div className="flex-1">{children}</div>
     </div>
   );
 }
 
-function Value({ children, big }: { children: ReactNode; big?: boolean }) {
-  return <p className={`${big ? "text-3xl" : "text-2xl"} font-semibold tabular-nums text-zinc-900`}>{children}</p>;
-}
-
-function Detail({ children }: { children: ReactNode }) {
-  return <p className="mt-1 text-xs tabular-nums text-zinc-600">{children}</p>;
-}
-
-function Rows({ rows, muted }: { rows: [string, string][]; muted?: boolean }) {
+/** A headline number: "$3.50M" with the "$" and "M" drawn smaller, like the brand's big figures. */
+function Big({ n, small }: { n: number; small?: boolean }) {
+  const p = moneyParts(n);
   return (
-    <dl className="mt-1 divide-y divide-zinc-100 text-sm">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between py-1">
+    <p className={`${small ? "text-3xl" : "text-4xl"} font-semibold tracking-tight tabular-nums text-zinc-900`} aria-label={moneyShort(n)}>
+      <span aria-hidden>
+        {p.sign}
+        <span className="mr-0.5 align-[0.35em] text-[0.5em] font-medium text-zinc-500">$</span>
+        {p.number}
+        {p.unit && <span className="ml-0.5 text-[0.55em] font-medium text-zinc-500">{p.unit}</span>}
+      </span>
+    </p>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-900">{value}</p>
+      <p className="truncate text-xs text-zinc-500">{label}</p>
+    </div>
+  );
+}
+
+/** A thin bar showing how much of the goal is done. */
+function Progress({ share, caption }: { share: number; caption: string }) {
+  return (
+    <div className="mt-3">
+      <div className="h-1.5 overflow-hidden rounded-full bg-zinc-100">
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, share * 100))}%`, background: "var(--chart-1)" }} />
+      </div>
+      <p className="mt-1.5 text-xs text-zinc-500 tabular-nums">{caption}</p>
+    </div>
+  );
+}
+
+function Rows({ rows, muted }: { rows: Row[]; muted?: boolean }) {
+  return (
+    <dl className="divide-y divide-zinc-100 text-sm">
+      {rows.map(([k, mid, v]) => (
+        <div key={k} className="flex items-baseline justify-between gap-3 py-1.5">
           <dt className={muted ? "text-zinc-400" : "text-zinc-600"}>{k}</dt>
-          <dd className={`tabular-nums ${muted ? "text-zinc-500" : "text-zinc-900"}`}>{v}</dd>
+          <dd className="flex items-baseline gap-3 tabular-nums">
+            {mid && <span className="text-xs text-zinc-400">{mid}</span>}
+            <span className={`min-w-[3.5rem] text-right font-medium ${muted ? "text-zinc-500" : "text-zinc-900"}`}>{v}</span>
+          </dd>
         </div>
       ))}
     </dl>
